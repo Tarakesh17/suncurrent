@@ -10,7 +10,7 @@ export const SETTINGS = {
   fogFar: 7600,
   camera: {
     chaseBack: 13.5, chaseUp: 3.6, chaseAhead: 34, lookUp: 2.2, posDamp: 4.6, lookDamp: 6.5,
-    chaseRoll: 0.6, cockpitRoll: 0.9, rollDamp: 7.5,
+    chaseRoll: 0.6, cockpitRoll: 0.9, rollDamp: 7.5, rollRelease: 16,
   },
   flight: {
     maxThrottle: 1,

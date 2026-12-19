@@ -50,7 +50,9 @@ export function updateChaseCamera(rig, state, dt, time, opts = {}) {
     if (rig.fov !== wantFov) { rig.fov = wantFov; camera.fov = wantFov; camera.updateProjectionMatrix(); }
     rig.pos.copy(state.pos).addScaledVector(UP, 0.98).addScaledVector(fwd, 0.25);
     rig.look.copy(state.pos).addScaledVector(fwd, 60).addScaledVector(UP, 1.2);
-    rig.roll = damp(rig.roll, state.bank * CAM.cockpitRoll, CAM.rollDamp, dt);
+    const cockpitRollTarget = state.bank * CAM.cockpitRoll;
+    const cockpitRollRate = Math.abs(cockpitRollTarget) < Math.abs(rig.roll) ? CAM.rollRelease : CAM.rollDamp;
+    rig.roll = damp(rig.roll, cockpitRollTarget, cockpitRollRate, dt);
     applyCamera(rig, state, { ...opts, cockpit: true });
     return;
   }
@@ -85,7 +87,8 @@ export function updateChaseCamera(rig, state, dt, time, opts = {}) {
     if (rig.pos.y < floor) rig.pos.y = floor;
   }
   const rollTarget = state.bank * CAM.chaseRoll + (state.boost ? Math.sin(time * 19) * 0.012 : 0);
-  rig.roll = damp(rig.roll, rollTarget, CAM.rollDamp, dt);
+  const rollRate = Math.abs(rollTarget) < Math.abs(rig.roll) ? CAM.rollRelease : CAM.rollDamp;
+  rig.roll = damp(rig.roll, rollTarget, rollRate, dt);
   applyCamera(rig, state, opts);
 }
 
