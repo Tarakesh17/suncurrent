@@ -141,13 +141,13 @@ export function drawGuidanceFront(ctx, state, run, time, showHint) {
     ctx.save();
     ctx.globalAlpha = fade;
     ctx.font = '800 17px "Avenir Next", "Helvetica Neue", Arial, sans-serif';
-    const tw = Math.min(760, Math.max(300, ctx.measureText(run.message).width + 64));
+    const tw = Math.min(480, Math.max(300, ctx.measureText(run.message).width + 64));
     drawPill(ctx, 640 - tw / 2, 76, tw, 40, 'rgba(7, 42, 56, 0.78)', tone, { radius: 20, lineWidth: 2 });
     ctx.fillStyle = tone;
     ctx.beginPath();
     ctx.arc(640 - tw / 2 + 20, 96, 5, 0, Math.PI * 2);
     ctx.fill();
-    drawText(ctx, run.message, 640 + 8, 101, 17, '#fff9ea', { weight: 800, align: 'center', spacing: 0.3, maxWidth: tw - 56 });
+    drawText(ctx, run.message, 640 + 8, 101, 17, '#fff9ea', { weight: 800, align: 'center', spacing: 0.3, maxWidth: tw - 64 });
     ctx.restore();
   }
 

@@ -70,18 +70,18 @@ export function createMissionRunner(scene) {
       gates.reset();
       placeAircraft(state, RING_START, { fuelMax: 28, fuelStart: 28, cargo: 0, crosswind: 0, hull: 100 });
       run.rings = { next: 0, passed: 0, total: RING_COURSE.length };
-      say(run, 'Ring Run — thread all 10 gold rings before the clock runs out', 'info', time, 5.5);
+      say(run, 'Ring Run — thread all 10 rings in 2:30', 'info', time, 5.5);
     } else if (id === 'courier') {
       beacons.reset();
       placeAircraft(state, { ...COURIER_START, heading: 318 }, { fuelMax: 56, fuelStart: 56, cargo: COURIER_PADS.length, crosswind: 0, hull: 100 });
       run.pads = { delivered: COURIER_PADS.map(() => false), count: 0, next: 0 };
       run.pads.next = nearestPad(run, state.pos);
       beacons.setModes(run.pads.delivered, run.pads.next);
-      say(run, 'Courier Run — drop all 4 crates below the gold rings', 'info', time, 5.5);
+      say(run, 'Courier Run — drop 4 crates on the gold pads', 'info', time, 5.5);
     } else {
       placeAircraft(state, LANDING_START, { fuelMax: 50, fuelStart: 50, cargo: 0, crosswind: 3.2, hull: 100 });
       run.landing = { touch: null, phase: 'approach' };
-      say(run, 'Crosswind Landing — runway 18, wind from the west at 3.2 m/s', 'info', time, 5.5);
+      say(run, 'Line up for runway 18 — 3.2 m/s crosswind', 'info', time, 5.5);
     }
     refreshObjective(run, state);
     return run;
@@ -212,13 +212,13 @@ export function createMissionRunner(scene) {
     }
     for (const ev of flightEvents) {
       if (ev.type === 'laneEnter' && run.elapsed > 0.4) {
-        if (ev.kind === 'gold') say(run, `GOLD TRADE — ${ev.name}: surge + fuel refill`, 'gold', time, 2.6);
+        if (ev.kind === 'gold') say(run, `GOLD TRADE — ${ev.name}: surge + fuel`, 'gold', time, 2.6);
         else if (ev.kind === 'lift') say(run, `UPDRAFT — ${ev.name}: free climb`, 'lift', time, 2.4);
-        else if (ev.kind === 'head') say(run, `HEADWIND — ${ev.name}: drag + extra fuel burn`, 'head', time, 2.6);
+        else if (ev.kind === 'head') say(run, `HEADWIND — ${ev.name}: drag + fuel burn`, 'head', time, 2.6);
         fx.push({ type: 'lane', kind: ev.kind });
       } else if (ev.type === 'fuelLow' || (state.fuel > 0 && state.fuel < state.fuelMax * 0.22 && !run.lowFuelWarned)) {
         run.lowFuelWarned = true;
-        say(run, 'FUEL LOW — ease the throttle or ride a gold lane', 'warn', time, 3.2);
+        say(run, 'FUEL LOW — ease throttle or ride a gold lane', 'warn', time, 3.2);
         fx.push({ type: 'warn' });
       } else if (ev.type === 'fuelOut') {
         fx.push(...finishLoss(run, state, time, {

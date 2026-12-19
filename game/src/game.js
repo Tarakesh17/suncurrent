@@ -308,6 +308,8 @@ export function createGame(opts = {}) {
   function syncModel(dt, time, ctrl) {
     aircraft.group.position.copy(state.pos);
     aircraftQuaternion(state, aircraft.group.quaternion);
+    // In cockpit view the HUD draws the cowl and prop, so hide the exterior model to keep the view clear.
+    aircraft.group.visible = !(state.view === 'cockpit' && g.mode !== 'debrief' && g.mode !== 'title');
     aircraft.setCargo(state.cargo);
     aircraft.update({
       dt,
