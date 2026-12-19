@@ -1,12 +1,6 @@
 // Title screen: brand hero, three selectable mission cards with best grades, and the TAKE OFF button.
 import { MISSIONS } from '../data/missions.js';
 
-const MISSION_NOTES = {
-  rings: 'Best: —',
-  courier: 'Best: —',
-  landing: 'Best: —',
-};
-
 export function createTitleScreen(el, { getBest, onSelect, onStart }) {
   el.classList.add('screen', 'title-screen');
   el.innerHTML = `
@@ -23,7 +17,7 @@ export function createTitleScreen(el, { getBest, onSelect, onStart }) {
           <span class="mission-num">MISSION ${m.num}</span>
           <div class="mission-name">${m.title}</div>
           <div class="mission-desc">${m.tagline}</div>
-          <div class="mission-best" data-best="${m.id}">${MISSION_NOTES[m.id]}</div>
+          <div class="mission-best" data-best="${m.id}">NOT FLOWN YET</div>
         </button>
       `).join('')}
     </div>

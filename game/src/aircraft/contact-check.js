@@ -45,6 +45,9 @@ export function checkGroundContact(state, canLand) {
 
   const quality = sink <= 1.5 ? 'Butter' : sink <= 2.6 ? 'Smooth' : sink <= 4.2 ? 'Firm' : 'Hard';
   const centerOffset = Math.abs(x - RUNWAY.x);
+  // Firm touchdowns cost a little airframe, hard ones a lot; both still end in a rollout.
+  const hullCost = quality === 'Hard' ? 18 : quality === 'Firm' ? 6 : 0;
+  if (hullCost > 0) state.hull = Math.max(10, state.hull - hullCost);
   state.pos.y = RUNWAY.y + GEAR_DROP;
   state.grounded = true;
   state.bank = 0;

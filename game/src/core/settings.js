@@ -37,13 +37,6 @@ export const SETTINGS = {
     goldRefund: 0.22,
     headPenalty: 0.6,
   },
-  hull: {
-    landingHard: 5.2,
-    landingFatal: 9.6,
-    scrape: 9,
-    overspeed: 0.11,
-    reef: 26,
-  },
   cameraViews: ['chase', 'cockpit'],
 };
 
