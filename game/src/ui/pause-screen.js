@@ -5,7 +5,7 @@ export function createPauseScreen(el, { onResume, onRestart, onSelect }) {
     <div class="pause-panel" role="dialog" aria-label="Paused">
       <div class="pause-title">PAUSED</div>
       <div class="pause-keys">
-        <div><kbd>W</kbd>/<kbd>S</kbd> climb / dive &nbsp; <kbd>A</kbd>/<kbd>D</kbd> bank &nbsp; <kbd>←</kbd>/<kbd>→</kbd> rudder</div>
+        <div><kbd>W</kbd>/<kbd>S</kbd> climb / dive &nbsp; <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> bank &nbsp; <kbd>Q</kbd>/<kbd>E</kbd> rudder</div>
         <div><kbd>Z</kbd>/<kbd>X</kbd> throttle &nbsp; <kbd>Shift</kbd> boost &nbsp; <kbd>C</kbd> camera</div>
         <div>Gold lane = surge + fuel &nbsp; · &nbsp; Blue = updraft &nbsp; · &nbsp; Dark = headwind</div>
       </div>

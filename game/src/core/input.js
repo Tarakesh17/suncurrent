@@ -41,8 +41,8 @@ export function createInput() {
     axes() {
       return {
         pitch: (held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0),
-        roll: (held('KeyD') ? 1 : 0) - (held('KeyA') ? 1 : 0),
-        yaw: (held('ArrowRight', 'KeyE') ? 1 : 0) - (held('ArrowLeft', 'KeyQ') ? 1 : 0),
+        roll: (held('KeyD', 'ArrowRight') ? 1 : 0) - (held('KeyA', 'ArrowLeft') ? 1 : 0),
+        yaw: (held('KeyE') ? 1 : 0) - (held('KeyQ') ? 1 : 0),
         throttleUp: held('KeyX') || hit('KeyX'),
         throttleDown: held('KeyZ') || hit('KeyZ'),
         boost: held('ShiftLeft', 'ShiftRight', 'Space'),

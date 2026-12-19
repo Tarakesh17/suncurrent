@@ -166,11 +166,12 @@ export function drawGuidanceFront(ctx, state, run, time, showHint) {
 
   if (showHint) {
     // Keep this pill inside the gap between the instruments (x<=386) and minimap (x>=894) panels.
-    const hint = 'W/S PITCH  A/D BANK  ←/→ YAW  Z/X THROTTLE  SHIFT BOOST  C CAM  R RESTART';
+    // Measured 455.3 px at 800 10px + 0.1px tracking (inner width 466 px); single-spaced to keep full words.
+    const hint = 'W/S PITCH A/D ←/→ BANK Q/E RUDDER X/Z THROTTLE SHIFT BOOST C CAM R RESTART';
     ctx.save();
     ctx.globalAlpha = 0.86;
     drawPill(ctx, 390, 678, 500, 26, 'rgba(7, 42, 56, 0.6)', 'rgba(190, 236, 246, 0.26)', { radius: 13, lineWidth: 1.2 });
-    drawText(ctx, hint, 640, 696, 10.5, '#d7f2f7', { weight: 800, align: 'center', spacing: 0.3 });
+    drawText(ctx, hint, 640, 696, 10, '#d7f2f7', { weight: 800, align: 'center', spacing: 0.1 });
     ctx.restore();
   }
 }

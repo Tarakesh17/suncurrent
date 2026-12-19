@@ -29,7 +29,7 @@ export function placeChaseCamera(rig, state, opts = {}) {
   rig.pos.copy(state.pos).addScaledVector(fwd, -back).addScaledVector(UP, upH).addScaledVector(right, side);
   rig.look.copy(state.pos).addScaledVector(fwd, ahead).addScaledVector(UP, (opts.lookUp ?? CAM.lookUp)).addScaledVector(right, side);
   rig.shake = 0;
-  rig.roll = -state.bank * 0.16;
+  rig.roll = state.bank * CAM.chaseRoll;
   applyCamera(rig, state, opts);
 }
 
@@ -50,7 +50,7 @@ export function updateChaseCamera(rig, state, dt, time, opts = {}) {
     if (rig.fov !== wantFov) { rig.fov = wantFov; camera.fov = wantFov; camera.updateProjectionMatrix(); }
     rig.pos.copy(state.pos).addScaledVector(UP, 0.98).addScaledVector(fwd, 0.25);
     rig.look.copy(state.pos).addScaledVector(fwd, 60).addScaledVector(UP, 1.2);
-    rig.roll = damp(rig.roll, -state.bank * 0.85, 9, dt);
+    rig.roll = damp(rig.roll, state.bank * CAM.cockpitRoll, CAM.rollDamp, dt);
     applyCamera(rig, state, { ...opts, cockpit: true });
     return;
   }
@@ -84,8 +84,8 @@ export function updateChaseCamera(rig, state, dt, time, opts = {}) {
     rig.look.lerp(wantLook, kl);
     if (rig.pos.y < floor) rig.pos.y = floor;
   }
-  const rollTarget = -state.bank * 0.2 + (state.boost ? Math.sin(time * 19) * 0.012 : 0);
-  rig.roll = damp(rig.roll, rollTarget, 5.5, dt);
+  const rollTarget = state.bank * CAM.chaseRoll + (state.boost ? Math.sin(time * 19) * 0.012 : 0);
+  rig.roll = damp(rig.roll, rollTarget, CAM.rollDamp, dt);
   applyCamera(rig, state, opts);
 }
 
@@ -97,12 +97,8 @@ function applyCamera(rig, state, opts = {}) {
   const camera = rig.camera;
   camera.position.copy(rig.pos);
   camera.up.copy(UP);
-  if (opts.cockpit) {
-    const fwd = state.forward;
-    camera.up.copy(UP).applyAxisAngle(fwd, -state.bank * 0.9).normalize();
-  } else if (Math.abs(rig.roll) > 0.0005) {
-    const fwd = state.forward;
-    camera.up.copy(UP).applyAxisAngle(fwd, rig.roll).normalize();
+  if (Math.abs(rig.roll) > 0.0005) {
+    camera.up.applyAxisAngle(state.forward, rig.roll).normalize();
   }
   if (Math.abs(rig.look.x - rig.pos.x) + Math.abs(rig.look.z - rig.pos.z) + Math.abs(rig.look.y - rig.pos.y) > 0.001) {
     camera.lookAt(rig.look);

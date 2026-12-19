@@ -23,12 +23,8 @@ export function stepFlight(state, ctrl, dt, ctx) {
 
   // --- attitude ---
   const speedAuth = clamp((state.speed - 8) / 62, 0.38, 1.06);
-  if (ctrl.roll !== 0) {
-    state.bank += ctrl.roll * FL.rollRate * dt;
-    state.bank = clamp(state.bank, -1.72, 1.72);
-  } else {
-    state.bank = damp(state.bank, 0, 1.5, dt);
-  }
+  // damped target-bank law: stick commands a bank angle, release rolls back to level
+  state.bank = clamp(damp(state.bank, ctrl.roll * FL.maxBank, ctrl.roll !== 0 ? FL.rollIn : FL.rollOut, dt), -FL.maxBank, FL.maxBank);
 
   const wantPitchVel = ctrl.pitch * FL.pitchRate * speedAuth - state.pitch * 0.42;
   state.pitchVel = damp(state.pitchVel, wantPitchVel, 6.0, dt);
@@ -43,8 +39,8 @@ export function stepFlight(state, ctrl, dt, ctx) {
   state.pitch = clamp(state.pitch, -0.95, 0.9);
 
   // --- heading: banked coordinated turn + rudder ---
-  const bankClamped = clamp(state.bank, -1.22, 1.22);
-  const turnRate = (Math.tan(bankClamped) * FL.gravity) / Math.max(state.speed, 52) * 1.72;
+  const bankClamped = clamp(state.bank, -FL.maxBank, FL.maxBank);
+  const turnRate = (Math.tan(bankClamped) * FL.gravity) / Math.max(state.speed, 52) * FL.autoTurn;
   const rudderRate = ctrl.yaw * FL.yawRate * clamp(state.speed / 55, 0.35, 1);
   state.heading = (state.heading + (turnRate + rudderRate) / DEG * dt + 360) % 360;
 

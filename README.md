@@ -18,9 +18,9 @@ The twist is the **9 wind lanes** drawn across the isles: **3 gold trade lanes**
 - **Gold trade = speed + fuel** — threading a gold trade lane gives a surge and refuels you; lift updrafts climb free; dark shears drag you back and burn fuel.
 - **Every ring is a fuel decision** — throttle, boost, cargo weight and headwind all burn the tank, while gold lanes, ring refunds and crate drops put some back. A careful route lands with real reserve; hammering boost and chasing every ring runs the tank dry.
 - **Landing is the payoff** — Crosswind Landing is won in the flare: sink rate, bank angle and centreline offset decide Butter, Smooth, Firm or Hard touchdown; a firm or hard landing costs hull and points, and diving in too steep folds the gear. Every sortie ends on a debrief with score, grade and full stats.
-- **One-key start, simple controls** — press **1 / 2 / 3** or **Enter** to take off instantly; **W/S** pitch, **A/D** bank, **Q/E** rudder, **X/Z** throttle, **Shift** boost, **C** camera, **R** restart, **Esc** pause.
+- **One-key start, simple controls** — press **1 / 2 / 3** or **Enter** to take off instantly; **W/S** or **↑/↓** pitch, **A/D** or **←/→** bank, **Q/E** rudder, **X/Z** throttle, **Shift** boost, **C** camera, **R** restart, **Esc** pause.
 
-**Validation proof (scripted autopilot, deterministic runs):** Ring Run wins with 10/10 rings in 63.6 s and 19.3% fuel reserve (2,660 pts, grade S, hull 100%); piling on boost runs the tank dry. Courier Run wins with 4/4 crates in 77.5 s and 10.4% reserve (2,562 pts, grade S, hull 100%); a pushed route finishes on 3.1% and a reckless one dries out. Crosswind Landing wins with a 0.9 m/s Butter touchdown, 0.9 m off centreline and hull 100% (3,269 pts, grade S); contact grading keeps hull at 100% for Butter/Smooth, costs 6 hull on Firm and 18 on Hard, and a 7 m/s slam folds the gear. Loss states all trigger: fuel out, crash (hull 0), hard-landing gear fold and timer expired. All three missions start airborne immediately; real-key and DOM-click checks confirm pitch, bank, yaw, throttle, boost, chase/cockpit camera, pause/resume, mission select, take-off, retry/next and restart. **Kit check: 18 passed, 0 failed; dossier built byte-identical across two runs.**
+**Validation proof (scripted autopilot, deterministic runs):** Ring Run wins with 10/10 rings in 60.1 s and 26.8% fuel reserve (2,693 pts, grade S, hull 100%); piling on boost runs the tank dry. Courier Run wins with 4/4 crates in 73.2 s and 17.8% reserve (2,614 pts, grade S, hull 100%); a pushed route finishes on 7.4% and a reckless one dries out. Crosswind Landing wins with a 0.9 m/s Butter touchdown, 3.0 m off centreline and hull 100% (3,271 pts, grade S); contact grading keeps hull at 100% for Butter/Smooth, costs 6 hull on Firm and 18 on Hard, and a 7 m/s slam folds the gear. Loss states all trigger: fuel out, crash (hull 0), hard-landing gear fold and timer expired. All three missions start airborne immediately; real-key probes confirm **←/→** and **A/D** both bank into a coordinated turn (about 60° bank, ~54°/s at cruise, camera horizon tilting with the aircraft, level within 0.6 s of release), **Q/E** secondary rudder, pitch, throttle, boost, chase/cockpit camera, pause/resume, mission select, take-off, retry/next and restart. **Kit check: 18 passed, 0 failed; dossier built byte-identical across two runs.**
 
 ## How to play
 
@@ -29,8 +29,8 @@ Open the page and click a mission card or press **1 / 2 / 3** to start immediate
 | Control | Key |
 | --- | --- |
 | Climb / dive | **W / ↑** climb, **S / ↓** dive (also airbrake on rollout) |
-| Bank | **A / D** |
-| Rudder / yaw | **Q / E** or **← / →** |
+| Bank | **A / D** or **← / →** |
+| Rudder / yaw | **Q / E** (secondary) |
 | Throttle | **X** up, **Z** down |
 | Boost | **Shift** or **Space** |
 | Camera | **C** toggles chase / cockpit |

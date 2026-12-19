@@ -26,7 +26,7 @@ export function createTitleScreen(el, { getBest, onSelect, onStart }) {
         <button class="takeoff-btn" type="button" data-action="start">TAKE OFF ▶</button>
         <span class="title-keys"><kbd>←</kbd><kbd>→</kbd> or click a mission · <kbd>Enter</kbd> take off · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> quick start</span>
       </div>
-      <div class="title-credit">FLY WITH W / S · A / D · ← / → · Z / X · SHIFT · C CAMERA · R RESTART · ESC PAUSE</div>
+      <div class="title-credit">W/S PITCH · A/D / ←→ BANK · Q/E RUDDER · X/Z THROTTLE · SHIFT BOOST · C CAM · R RESTART · ESC PAUSE</div>
     </div>
   `;
   let selected = 'rings';
