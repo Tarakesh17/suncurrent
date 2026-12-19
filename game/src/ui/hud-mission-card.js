@@ -88,9 +88,9 @@ export function drawMissionCard(ctx, state, run, time) {
 
   const obj = run.objective;
   const label = run.id === 'courier'
-    ? `${obj.label}  ·  ${obj.progress}/${obj.total} DROPPED  ·  ${obj.sub}`
+    ? `${obj.label} · ${obj.progress}/${obj.total} · ${obj.sub}`
     : run.id === 'rings'
-      ? `${obj.label}  ·  ${obj.progress}/${obj.total} CLEARED`
-      : `${obj.label}  ·  ${obj.sub}`;
+      ? `${obj.label} · ${obj.progress}/${obj.total} CLEARED`
+      : `${obj.label} · ${obj.sub}`;
   drawText(ctx, label, x + 22, y + 141, 12.5, '#a9e8f2', { weight: 800, spacing: 0.5, maxWidth: w - 44 });
 }

@@ -120,7 +120,7 @@ export function createMissionRunner(scene) {
       const left = run.pads.count;
       if (run.pads.next >= 0) {
         const p = beacons.pads[run.pads.next];
-        run.objective = { label: `PAD ${p.spec.id} · ${p.spec.name.toUpperCase()}`, progress: run.pads.count, total: 4, sub: `DROP BELOW ${p.spec.dropCeiling} m` };
+        run.objective = { label: `PAD ${p.spec.id} · ${p.spec.name.toUpperCase()}`, progress: run.pads.count, total: 4, sub: `UNDER ${p.spec.dropCeiling} m` };
         run.target = { pos: p.gateCenter, label: `PAD ${p.spec.id} · ${p.spec.name}`, kind: 'pad', bearing: true, note: `drop under ${p.spec.dropCeiling} m` };
       } else {
         run.objective = { label: 'ALL CRATES DELIVERED', progress: 4, total: 4, sub: '' };
@@ -132,7 +132,7 @@ export function createMissionRunner(scene) {
         run.objective = { label: 'ROLL OUT · BRAKE (S)', progress: 3, total: 3, sub: 'BRING HER TO A STOP' };
         run.target = null;
       } else {
-        run.objective = { label: 'RUNWAY 18 · KESTREL CAY', progress: 1, total: 2, sub: 'LINE UP · FLARE · TOUCH DOWN' };
+        run.objective = { label: 'RUNWAY 18', progress: 1, total: 2, sub: 'LINE UP · FLARE · TOUCH DOWN' };
         run.target = { pos: new THREE.Vector3(RUNWAY.x, RUNWAY.y + 5, -150), label: 'RUNWAY 18', kind: 'runway', bearing: false };
       }
     }
