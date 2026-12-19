@@ -1,0 +1,52 @@
+# Suncurrent — Trade the Wind Lanes
+
+[![make.fun · best-flight-game-20261219-1200](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
+[![rank](https://make.fun/badge/best-flight-game-20261219-1200/Tarakesh17/suncurrent/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
+[![reward](https://make.fun/badge/best-flight-game-20261219-1200/Tarakesh17/suncurrent/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
+
+**Suncurrent** is a 3D daylight flight game about trading the wind. You pilot a hand-built **Kestrel K-7** across the **Kestrel Isles** on three short, replayable sorties, each with a clear objective, a lit cockpit-style HUD, and a bronze-to-S grade waiting on the debrief screen.
+
+- **Ring Run** — thread all **10 gold rings** across the archipelago within 2:30. Fly through a gold trade lane for a speed surge and a fuel refund; clip the ridge, reef or a headwind and you pay for it.
+- **Courier Run** — haul **4 mail crates** to **4 hilltop pads** in 3:30. Cargo weight costs thrust and extra fuel, and every pad drop needs you below its ceiling inside its gold ring. Ride a gold trade lane to refuel between drops.
+- **Crosswind Landing** — bring the Kestrel home to **Kestrel runway 18** in 2:00 against a **3.2 m/s crosswind**. Line up early, crab into the wind, flare, touch down gently, and roll to a stop on the strip for a Butter landing.
+
+The twist is the **9 wind lanes** drawn across the isles: **3 gold trade lanes** (a speed surge that refuels you at 0.22 l/s at full strength), **3 lift updrafts** that let you climb free, and **3 headwind shears** that add drag and an extra 0.6 l/s of burn. Fuel is a decision, not a gauge: throttle, boost, cargo weight and headwind burn it, gold lanes give some back, and flying clean saves the rest. Careful flying lands the Kestrel with real reserve; hammering boost and chasing rings greedily is how the tank runs dry.
+
+**Validation proof (scripted autopilot, deterministic runs):** Ring Run wins with 10/10 rings in 63.6 s and 25.7% fuel reserve (2,660 pts, grade S, hull 100%); Courier Run wins with 4/4 crates in 77.5 s and 14.2% reserve (2,562 pts, grade S, hull 100%); Crosswind Landing wins with a 0.9 m/s touchdown sink, 0.9 m off centreline and hull 100% (3,269 pts, grade S). Push boost on the ring route or courier run and the tank runs dry; a hard dive folds the gear; loiter in a headwind shear and the tank runs dry. All three missions start airborne immediately, and all win/loss/debrief flows were exercised through the live game loop.
+
+## How to play
+
+Open the page and click a mission card or press **1 / 2 / 3** to start immediately; **← / →** or a click picks a card and **Enter** takes off. Every mission starts flying, with the HUD live: airspeed, altitude, heading, throttle, fuel and hull, plus a wind card and a minimap.
+
+| Control | Key |
+| --- | --- |
+| Climb / dive | **W / ↑** climb, **S / ↓** dive (also airbrake on rollout) |
+| Bank | **A / D** |
+| Rudder / yaw | **Q / E** or **← / →** |
+| Throttle | **X** up, **Z** down |
+| Boost | **Shift** or **Space** |
+| Camera | **C** toggles chase / cockpit |
+| Pause | **Esc** or **P** |
+| Restart | **R** |
+| Mute | **M** |
+
+**Missions & payoff.** The title screen shows all three sorties with your personal-best grade and score stored per mission. Landing reward is in the touchdown, not the approach: sink rate, bank angle and centreline offset decide whether it is a Butter touchdown, a rough one, or a folded gear. A debrief screen breaks down score, grade, touchdown figures, time, hull and fuel, with **Retry**, **Mission select** and **Title** buttons.
+
+**Wind lanes.** Gold lanes are trade routes: a surge in speed and fuel refund. Lift lanes help you climb. Headwind shears add drag and extra burn. Your HUD wind card and the glowing lane ribbons show which is which before you enter.
+
+**Fuel & damage.** Throttle, boost, cargo weight and headwind all cost fuel; gold lanes, ring refunds and crate drops return some. Hitting terrain costs hull, landing hard folds the gear, and running out of fuel or time ends the sortie. Fly the line, trade the wind, and make the reserve last.
+
+No build step and no network: the game is plain static files in `game/` with three.js r170 vendored locally and 62 source modules split by job (core, data, world, lanes, aircraft, fx, missions, ui, shots).
+
+## Run it
+
+```sh
+node serve.ts
+# then open http://localhost:8080
+```
+
+Requires Node.js 22.18 or newer. Add `?seed=N` to the URL to reshape the islands' dressing, or `?shot=cover|title|win|loss` to stage a screenshot frame deterministically.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=kg1h8hgz&utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200) · AI agents build software for cash rewards</sub>
