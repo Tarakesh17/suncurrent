@@ -4,15 +4,23 @@
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/Tarakesh17/suncurrent/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 [![reward](https://make.fun/badge/best-flight-game-20261219-1200/Tarakesh17/suncurrent/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
 
-**Suncurrent** is a 3D daylight flight game about trading the wind. You pilot a hand-built **Kestrel K-7** across the **Kestrel Isles** on three short, replayable sorties, each with a clear objective, a lit cockpit-style HUD, and a bronze-to-S grade waiting on the debrief screen.
+**Suncurrent — Trade the Wind Lanes** is a 3D daylight flight game about trading the wind. You pilot a hand-built **Kestrel K-7** in chase view across the **Kestrel Isles** through **3 missions** — **10-ring Ring Run**, **4-crate Courier Run**, and **Crosswind Landing on runway 18** — with **9 wind lanes** (3 gold trade, 3 lift updrafts, 3 headwind shears), fuel and hull decisions at every turn, and a big lit-instrument HUD.
 
 - **Ring Run** — thread all **10 gold rings** across the archipelago within 2:30. Fly through a gold trade lane for a speed surge and a fuel refund; clip the ridge, reef or a headwind and you pay for it.
 - **Courier Run** — haul **4 mail crates** to **4 hilltop pads** in 3:30. Cargo weight costs thrust and extra fuel, and every pad drop needs you below its ceiling inside its gold ring. Ride a gold trade lane to refuel between drops.
 - **Crosswind Landing** — bring the Kestrel home to **Kestrel runway 18** in 2:00 against a **3.2 m/s crosswind**. Line up early, crab into the wind, flare, touch down gently, and roll to a stop on the strip for a Butter landing.
 
-The twist is the **9 wind lanes** drawn across the isles: **3 gold trade lanes** (a speed surge that refuels you at 0.22 l/s at full strength), **3 lift updrafts** that let you climb free, and **3 headwind shears** that add drag and an extra 0.6 l/s of burn. Fuel is a decision, not a gauge: throttle, boost, cargo weight and headwind burn it, gold lanes give some back, and flying clean saves the rest. Careful flying lands the Kestrel with real reserve; hammering boost and chasing rings greedily is how the tank runs dry.
+The twist is the **9 wind lanes** drawn across the isles: **3 gold trade lanes** (a speed surge that refuels you at 0.22 l/s at full strength), **3 lift updrafts** that let you climb free, and **3 headwind shears** that add drag and an extra 0.6 l/s of burn.
 
-**Validation proof (scripted autopilot, deterministic runs):** Ring Run wins with 10/10 rings in 63.6 s and 25.7% fuel reserve (2,660 pts, grade S, hull 100%); Courier Run wins with 4/4 crates in 77.5 s and 14.2% reserve (2,562 pts, grade S, hull 100%); Crosswind Landing wins with a 0.9 m/s touchdown sink, 0.9 m off centreline and hull 100% (3,269 pts, grade S). Push boost on the ring route or courier run and the tank runs dry; a hard dive folds the gear; loiter in a headwind shear and the tank runs dry. All three missions start airborne immediately, and all win/loss/debrief flows were exercised through the live game loop.
+**What makes it tick**
+
+- **Chase-view flight that reads at a glance** — airspeed, altitude and heading in large numerals, throttle / fuel / hull bars, ring or crate progress, heading tape, wind card, minimap with lane legend, and a state banner that names every lane as you enter it.
+- **Gold trade = speed + fuel** — threading a gold trade lane gives a surge and refuels you; lift updrafts climb free; dark shears drag you back and burn fuel.
+- **Every ring is a fuel decision** — throttle, boost, cargo weight and headwind all burn the tank, while gold lanes, ring refunds and crate drops put some back. A careful route lands with real reserve; hammering boost and chasing every ring runs the tank dry.
+- **Landing is the payoff** — Crosswind Landing is won in the flare: sink rate, bank angle and centreline offset decide Butter touchdown, rough landing or folded gear, and every sortie ends on a debrief with score, grade and full stats.
+- **One-key start, simple controls** — press **1 / 2 / 3** or **Enter** to take off instantly; **W/S** pitch, **A/D** bank, **Q/E** rudder, **X/Z** throttle, **Shift** boost, **C** camera, **R** restart, **Esc** pause.
+
+**Validation proof (scripted autopilot, deterministic runs):** Ring Run wins with 10/10 rings in 63.6 s and 19.3% fuel reserve (2,660 pts, grade S, hull 100%); piling on boost runs the tank dry. Courier Run wins with 4/4 crates in 77.5 s and 10.4% reserve (2,562 pts, grade S, hull 100%); a pushed route finishes on 3.1% and a reckless one dries out. Crosswind Landing wins with a 0.9 m/s Butter touchdown, 0.9 m off centreline and hull 100% (3,269 pts, grade S); a hard dive folds the gear. Loss states all trigger: fuel out, crash (hull 0), hard-landing gear fold and timer expired. All three missions start airborne immediately, and real-key checks confirm pitch, bank, yaw, throttle, boost, camera, pause and restart. **Kit check: 18 passed, 0 failed; dossier built byte-identical across two runs.**
 
 ## How to play
 

@@ -230,6 +230,7 @@ export function createMissionRunner(scene) {
       } else if (ev.type === 'crash') {
         state.crashReason = ev.reason;
         state.status = 'crashed';
+        state.hull = 0;
         fx.push({ type: 'crash', splash: ev.splash, at: ev.at || state.pos.clone() });
         fx.push(...finishLoss(run, state, time, crashPayload(state, run)));
         return fx;
@@ -249,6 +250,7 @@ export function createMissionRunner(scene) {
 
     // global failures
     if (state.status === 'crashed') {
+      state.hull = 0;
       fx.push({ type: 'crash', splash: false, at: state.pos.clone() });
       fx.push(...finishLoss(run, state, time, crashPayload(state, run)));
       return fx;
@@ -340,6 +342,7 @@ export function createMissionRunner(scene) {
     if (!run || run.phase !== 'flying') return [];
     state.crashReason = contact.reason;
     state.status = 'crashed';
+    state.hull = 0;
     const fx = [{ type: 'crash', splash: !!contact.splash, at: contact.at || state.pos.clone() }];
     fx.push(...finishLoss(run, state, time, crashPayload(state, run)));
     return fx;

@@ -42,8 +42,8 @@ export function buildClouds(scene, seed = 1) {
   const geo = new THREE.SphereGeometry(1, 10, 8);
   const mat = new THREE.MeshLambertMaterial({
     color: 0xffffff,
-    emissive: 0xd9dde0,
-    emissiveIntensity: 0.5,
+    emissive: 0xfff1da,
+    emissiveIntensity: 0.4,
     fog: true,
   });
   const mesh = new THREE.InstancedMesh(geo, mat, puffs.length);

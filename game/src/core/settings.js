@@ -30,7 +30,7 @@ export const SETTINGS = {
     groundClear: 1.75,
   },
   fuel: {
-    base: 0.21,
+    base: 0.238,
     throttle: 0.5,
     boost: 0.78,
     perCrate: 0.032,

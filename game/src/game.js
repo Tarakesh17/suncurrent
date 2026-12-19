@@ -325,7 +325,7 @@ export function createGame(opts = {}) {
     const showHud = opts.showHud ?? (g.mode === 'flying' || g.mode === 'ending' || g.mode === 'paused');
     world.update(time);
     syncModel(dt, time, g.ctrl);
-    trails.update(state, time, true);
+    trails.update(state, time, true, camera);
     if (g.mode === 'flying' || g.mode === 'ending' || g.mode === 'title') {
       particles.update(dt);
       crates.update(dt);
