@@ -82,11 +82,18 @@ export function drawFreeCard(ctx, state, run, time) {
   ctx.stroke();
   ctx.restore();
 
-  // nearest landmark line
+  // nearest landmark line (while parked, show the runway / end-flight prompt instead)
+  const parked = !!(state && (state.status === 'parked' || state.status === 'stopped'));
   const allFound = discovered >= totalPois;
   let nearestLine = 'ALL LANDMARKS FOUND';
   let nearestColor = '#5af0dc';
-  if (!allFound) {
+  if (parked) {
+    // Both prompts measure <= 318 px (card line width) at 12 px weight 800 spacing 0.5.
+    nearestLine = landings > 0
+      ? 'PARKED · ENTER ENDS FLIGHT · X TAKES OFF'
+      : 'RUNWAY 18 · RELEASE PARK (B) · ROTATE AT 45';
+    nearestColor = '#ffd257';
+  } else if (!allFound) {
     const nearest = run.nearest;
     if (nearest && nearest.name) {
       const dist = Number.isFinite(nearest.dist) ? ` · ${Math.round(nearest.dist)} m` : '';

@@ -12,8 +12,29 @@ import { SHOT_RECIPES } from './shot-scenarios.js';
 
 const LOSS_TIP = 'Drop below each pad\'s gold ring; ride the gold trade lanes to recover fuel.';
 
+// Staged takeoff record for the HUD/debrief: supplied fields come from the recipe's takeoff block.
+function takeoffRecord(r, delay = 1.2) {
+  const t = r.takeoff || {};
+  const liftoffAt = r.time - 61.2;
+  return {
+    grade: t.grade || 'S',
+    liftoffSpeed: t.liftoffSpeed ?? 46,
+    rotateSpeed: t.liftoffSpeed ?? 46,
+    centerlineMax: t.centerlineMax ?? 1.1,
+    positiveRateDelay: delay,
+    rollDistance: t.rollDistance ?? 200,
+    duration: t.duration ?? 8.8,
+    z: t.z ?? -25,
+    tailStrike: false,
+    liftoffAt,
+    positiveRateAt: liftoffAt + delay,
+    score: 0,
+  };
+}
+
 function applyPlane(state, spec) {
   placeAircraft(state, spec, {
+    parked: false,
     fuelMax: spec.fuelMax ?? 50,
     fuelStart: spec.fuel ?? spec.fuelMax ?? 50,
     hull: spec.hull ?? 100,
@@ -64,6 +85,8 @@ function stageCover(g, r) {
   run.elapsed = r.elapsed;
   run.goldTime = r.goldTime;
   run.liftTime = r.liftTime;
+  run.timerRunning = true;
+  run.takeoff = takeoffRecord(r);
   g.runner.refresh(run, state);
   run.message = r.message;
   run.messageTone = r.messageTone;
@@ -141,6 +164,7 @@ function stageWin(g, r) {
   run.elapsed = r.elapsed;
   run.goldTime = 0;
   run.liftTime = 0;
+  run.takeoff = takeoffRecord(r);
   run.phase = 'won';
   run.outcome = 'won';
   run.finishedAt = r.time;
@@ -172,6 +196,7 @@ function stageLoss(g, r) {
   g.runner.beacons.setModes(run.pads.delivered, run.pads.next);
   g.aircraft.setCargo(state.cargo);
   run.elapsed = r.elapsed;
+  run.takeoff = takeoffRecord(r, 2.0);
   g.runner.finishLoss(run, state, g.time, {
     title: 'Tank ran dry',
     cause: 'The engine coughed out over Palmwick with three mail crates still aboard.',

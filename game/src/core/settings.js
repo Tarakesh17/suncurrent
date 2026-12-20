@@ -31,6 +31,25 @@ export const SETTINGS = {
     pitchDamp: 2.2,
     minSpeed: 18,
     groundClear: 1.75,
+    takeoffThrust: 6.4,        // m/s^2 at throttle 1, engine on, ground
+    takeoffRollDrag: 0.9,      // constant rolling friction
+    takeoffRollSpeedDrag: 0.014, // per m/s
+    brakeDecel: 4.2,           // B held, ground
+    idleDrag: 1.2,             // (1 - throttle) * idleDrag
+    vr: 45,                    // liftoff/rotate speed (HUD kt == world m/s)
+    rotatePitch: 0.10,         // rad, liftoff pitch gate
+    groundPitchMax: 0.26,      // rad hard clamp on ground
+    tailStrikePitch: 0.24,     // rad, hull-cost guard below Vr
+    groundPitchRate: 0.42,     // rad/s with W held on ground
+    groundSteerRate: 0.55,     // rad/s yaw authority at full speed
+    groundCrosswind: 0.12,     // lateral drift factor during takeoff (rollout keeps 0.22)
+    liftoffPitch: 0.12,        // rad set at liftoff
+    liftoffPitchVel: 0.18,     // rad/s initial pitch rate
+    positiveRateVs: 1.5,       // m/s threshold for POSITIVE RATE
+    flapStall: [1.0, 0.94, 0.88],      // stall-speed multiplier UP / TO / LAND
+    flapDrag: [0, 0.00018, 0.00042],   // quadratic drag coefficient added
+    airbrakeFlat: 4.5,         // m/s^2 flat drag while airborne
+    airbrakeDrag: 0.0009,      // quadratic drag coefficient added
   },
   fuel: {
     base: 0.238,

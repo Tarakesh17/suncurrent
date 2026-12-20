@@ -29,7 +29,10 @@ import { MISSION_BY_ID } from './data/missions.js';
 import { PRESET_ORDER, DEFAULT_PRESET, getPreset, applyPreset } from './core/presets.js';
 import { syncLaneState } from './lanes/lane-field.js';
 
-const ZERO_CTRL = { pitch: 0, roll: 0, yaw: 0, throttleUp: false, throttleDown: false, boost: false };
+const ZERO_CTRL = {
+  pitch: 0, roll: 0, yaw: 0, throttleUp: false, throttleDown: false, boost: false,
+  brake: false, airbrake: false, flaps: false,
+};
 const CONTRACT_KEYS = [
   ['Digit1', 'rings'], ['Digit2', 'courier'], ['Digit3', 'landing'],
   ['Digit4', 'dawn-post'], ['Digit5', 'squall-line'], ['Digit6', 'island-hop'],
@@ -275,6 +278,14 @@ export function createGame(opts = {}) {
     else setStatus(won ? `Contract complete: ${g.run.winTitle}` : `Contract failed: ${g.run.failTitle}`);
   };
 
+  g.finishFreeFlight = function finishFreeFlight() {
+    if (!g.run || g.run.id !== 'free' || g.run.freeEnded) return false;
+    if ((g.run.freeLog && g.run.freeLog.landings) < 1) return false;
+    if (typeof free.endFlight !== 'function') return false;
+    applyFx(free.endFlight(g.run, state, g.time));
+    return true;
+  };
+
   // ---------- fx routing ----------
   function applyFx(list) {
     if (!list || !list.length) return;
@@ -331,9 +342,32 @@ export function createGame(opts = {}) {
         audio.chime(0);
         particles.burst(fp, 30, { color: 0x7af5e6, speed: 16, life: 1.3, size: 1.0, gravity: -1.2, spread: 12 });
         if (ev.index === 8) audio.chime(3);
+      } else if (ev.type === 'rotate') {
+        audio.chime(0);
+        if (run) banner(run, 'ROTATE', 'EASE BACK AT 45 KT', '#ffd257', g.time, 1.2);
+      } else if (ev.type === 'liftoff') {
+        audio.chime(3);
+        if (run) banner(run, 'AIRBORNE', `ROTATE ${Math.round(ev.speed)} KT · POSITIVE RATE`, '#6fe7a6', g.time, 1.6);
+        setStatus('Airborne — positive rate');
+      } else if (ev.type === 'positiveRate') {
+        audio.chime(2);
+        if (run) banner(run, 'POSITIVE RATE', 'CLIMBING · FLAPS UP (F)', '#5af0dc', g.time, 1.4);
+      } else if (ev.type === 'flaps') {
+        audio.chime(0);
+        if (run) banner(run, `FLAPS ${ev.label}`, 'F CYCLES UP → TO → LAND', '#9fe8f2', g.time, 1.0);
+      } else if (ev.type === 'airbrake') {
+        if (run) banner(run, `AIRBRAKE ${ev.on ? 'ON' : 'OFF'}`, 'V HOLDS · BOOST LOCKED', '#ff8a76', g.time, 1.0);
+      } else if (ev.type === 'tailStrike') {
+        audio.alarm();
+        if (run) banner(run, 'TAIL STRIKE', 'HULL −15 · EASE THE STICK', '#ff6f5b', g.time, 1.6);
+      } else if (ev.type === 'parkingBrake') {
+        audio.alarm();
+        if (run) banner(run, 'PARKING BRAKE', 'PRESS B TO RELEASE', '#ffb84d', g.time, 1.6);
+      } else if (ev.type === 'parked') {
+        setStatus('Parked — refuelled');
       } else if (ev.type === 'refuel') {
         if (run) {
-          run.message = 'TOUCHDOWN — REFUELLED · BRAKE WITH S';
+          run.message = 'TOUCHDOWN — REFUELLED · BRAKE WITH B';
           run.messageTone = 'good';
           run.messageUntil = g.time + 3.2;
         }
@@ -356,7 +390,10 @@ export function createGame(opts = {}) {
   // ---------- per-mode simulation ----------
   function readControls() {
     const ax = input.axes();
-    return { pitch: ax.pitch, roll: ax.roll, yaw: ax.yaw, throttleUp: ax.throttleUp, throttleDown: ax.throttleDown, boost: ax.boost };
+    return {
+      pitch: ax.pitch, roll: ax.roll, yaw: ax.yaw, throttleUp: ax.throttleUp, throttleDown: ax.throttleDown, boost: ax.boost,
+      brake: ax.brake, airbrake: ax.airbrake, flaps: ax.flaps,
+    };
   }
 
   function stepFlying(dt, ctrlOverride) {
@@ -365,7 +402,9 @@ export function createGame(opts = {}) {
     const events = stepFlight(state, ctrl, dt, g.flightCtx);
     const run = g.run;
     const isFree = !!(run && run.id === 'free' && free.active);
-    if (state.status === 'flying' && !state.grounded && run) {
+    // grace window after liftoff so the takeoff roll doesn't instantly re-touchdown at clearance 0
+    const liftoffGrace = !!(state.takeoff && state.takeoff.graceUntil > state.elapsed);
+    if (state.status === 'flying' && !state.grounded && !liftoffGrace && run) {
       let canLand = false;
       if (isFree) canLand = true;
       else if (run.id === 'landing') canLand = run.phase === 'flying';
@@ -434,6 +473,9 @@ export function createGame(opts = {}) {
           g.restartMission();
           return;
         }
+        if (input.hit('Enter') && g.run && g.run.id === 'free' && state.status === 'parked') {
+          if (g.finishFreeFlight()) return;
+        }
         stepFlying(g.dt);
       }
     } else if (g.mode === 'paused') {
@@ -470,6 +512,8 @@ export function createGame(opts = {}) {
       pitchInput: ctrl.pitch,
       rollInput: ctrl.roll,
       grounded: state.grounded,
+      flaps: state.flaps,
+      airbrake: state.airbrake,
       time,
     });
   }
@@ -564,6 +608,9 @@ export function createGame(opts = {}) {
         pads: r.pads ? { count: r.pads.count, next: r.pads.next, total: r.pads.delivered ? r.pads.delivered.length : null } : null,
         landing: r.landing ? { phase: r.landing.phase, touch: r.landing.touch } : null,
         timeLimit: r.timeLimit,
+        timerRunning: r.timerRunning,
+        takeoff: r.takeoff,
+        landings: r.landings ?? (r.freeLog ? r.freeLog.landings : 0),
         objective: r.objective ? { label: r.objective.label, progress: r.objective.progress, total: r.objective.total, sub: r.objective.sub } : null,
         mapMarkers: r.mapMarkers ? r.mapMarkers.length : 0,
       } : null,
@@ -582,6 +629,14 @@ export function createGame(opts = {}) {
         speed: state.speed, throttle: state.throttle, fuel: state.fuel, fuelMax: state.fuelMax,
         hull: state.hull, cargo: state.cargo, status: state.status, grounded: state.grounded,
         lane: state.lane.kind, laneInfluence: state.lane.influence, topSpeed: state.topSpeed,
+        brake: state.brake, parkingBrake: state.parkingBrake,
+        flaps: state.flaps, airbrake: state.airbrake,
+        takeoff: state.takeoff ? {
+          phase: state.takeoff.phase,
+          liftoffSpeed: state.takeoff.liftoffSpeed, rollDistance: state.takeoff.rollDistance,
+          centerlineMax: state.takeoff.centerlineMax, tailStrike: state.takeoff.tailStrike,
+          positiveRate: state.takeoff.positiveRate,
+        } : null,
       },
     };
   }

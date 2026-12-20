@@ -88,5 +88,5 @@ export function buildWingAssembly() {
     g.add(decal);
   }
 
-  return { group: g, aileronL, aileronR };
+  return { group: g, aileronL, aileronR, flapL, flapR };
 }

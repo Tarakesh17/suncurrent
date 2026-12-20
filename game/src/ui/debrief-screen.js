@@ -17,13 +17,15 @@ export function createDebriefScreen(el, { onRetry, onNext, onSelect, onTitle } =
 
   function statsFromLog(run) {
     const l = run.freeLog || {};
+    const tk = run.takeoff;
+    const td = run.touchdown;
     return [
       { label: 'DISTANCE', value: `${((l.distance || 0) / 1000).toFixed(1)} km` },
-      { label: 'TOP SPEED', value: `${Math.round(l.topSpeed || 0)} kts` },
       { label: 'LANDMARKS', value: `${l.discoveries || 0} / 10` },
       { label: 'TOKENS', value: `${l.tokens || 0} / 12` },
+      { label: 'TAKEOFF', value: tk ? `${tk.grade || '—'} · ${Math.round(tk.liftoffSpeed || 0)} kt` : '—' },
+      { label: 'LANDING', value: td && td.quality ? td.quality : '—' },
       { label: 'LANDINGS', value: String(l.landings || 0) },
-      { label: 'LANES', value: `${l.lanes || 0} / 9` },
     ];
   }
 
@@ -35,6 +37,13 @@ export function createDebriefScreen(el, { onRetry, onNext, onSelect, onTitle } =
     let line = `BEST FLIGHT LOG · ${Math.round(score).toLocaleString('en-US')} PTS`;
     if (typeof b === 'object' && typeof b.discoveries === 'number') line += ` · ${b.discoveries}/10 LANDMARKS`;
     return line;
+  }
+
+  function freeBestShort(run, best) {
+    const b = best || (run && run.bestLog) || null;
+    if (!b) return 'NO FLIGHT LOG YET';
+    const score = typeof b === 'number' ? b : b.score;
+    return typeof score === 'number' ? `BEST · ${Math.round(score).toLocaleString('en-US')} PTS` : 'FLIGHT LOG SAVED';
   }
 
   function wire(next) {
@@ -49,6 +58,30 @@ export function createDebriefScreen(el, { onRetry, onNext, onSelect, onTitle } =
     el.classList.remove('hidden');
     visible = true;
     el._nextId = next ? next.id : null;
+    fit();
+  }
+
+  // Small-viewport fit (overlay.css is frozen): shorten the personal-best line before it runs
+  // under the grade chip, and let the panel widen / the screen scroll when taller than the viewport.
+  function fit() {
+    if (!visible) return;
+    const panel = el.querySelector('.debrief-panel');
+    if (!panel) return;
+    const best = el.querySelector('.score-best');
+    if (best) {
+      const full = best.dataset.full || best.textContent;
+      best.dataset.full = full;
+      best.textContent = full;
+      if (best.scrollWidth > best.clientWidth + 0.5 && best.dataset.short) best.textContent = best.dataset.short;
+    }
+    panel.style.width = '';
+    panel.style.alignSelf = '';
+    el.style.overflowY = '';
+    if (panel.getBoundingClientRect().height + 0.06 * window.innerHeight > window.innerHeight) {
+      panel.style.width = 'min(596px, 92vw)';
+      panel.style.alignSelf = 'flex-start';
+      el.style.overflowY = 'auto';
+    }
   }
 
   function showFree(run, state, best) {
@@ -72,7 +105,7 @@ export function createDebriefScreen(el, { onRetry, onNext, onSelect, onTitle } =
           <div class="score-big">${scoreText}</div>
           <div class="score-col">
             <div class="score-label">FLIGHT SCORE</div>
-            <div class="score-best">${freeBestLine(run, best)}</div>
+            <div class="score-best" data-short="${freeBestShort(run, best)}">${freeBestLine(run, best)}</div>
           </div>
         </div>
         <div class="stats-grid">${statsMarkup(stats)}</div>
@@ -108,6 +141,9 @@ export function createDebriefScreen(el, { onRetry, onNext, onSelect, onTitle } =
     const tip = !won && run.failTip ? `<div class="debrief-tip"><strong>TIP</strong> ${run.failTip}</div>` : '';
     const bestLine = won && best && typeof best.score === 'number'
       ? `PERSONAL BEST · ${best.score.toLocaleString('en-US')} · ${best.grade}` : '';
+    const bestShort = won && best && typeof best.score === 'number'
+      ? `BEST · ${best.score.toLocaleString('en-US')} · ${best.grade}`
+      : won ? 'KESTREL ISLES' : 'SHAKE IT OFF';
     const missionName = CONTRACT_BY_ID[run.id] ? CONTRACT_BY_ID[run.id].title : run.id;
 
     el.innerHTML = `
@@ -119,7 +155,7 @@ export function createDebriefScreen(el, { onRetry, onNext, onSelect, onTitle } =
           <div class="score-big">${scoreText}</div>
           <div class="score-col">
             <div class="score-label">${won ? 'FINAL SCORE' : 'NO SCORE THIS RUN'}</div>
-            <div class="score-best">${bestLine || (won ? 'KESTREL ISLES FLIGHT LOG' : 'SHAKE IT OFF AND GO AGAIN')}</div>
+            <div class="score-best" data-short="${bestShort}">${bestLine || (won ? 'KESTREL ISLES FLIGHT LOG' : 'SHAKE IT OFF AND GO AGAIN')}</div>
           </div>
           <div class="grade-chip">${won ? `GRADE ${grade}` : 'NO GRADE'}</div>
         </div>
@@ -140,6 +176,8 @@ export function createDebriefScreen(el, { onRetry, onNext, onSelect, onTitle } =
     el.classList.add('hidden');
     visible = false;
   }
+
+  window.addEventListener('resize', fit);
 
   return { el, show, hide, isVisible: () => visible, nextId: () => el._nextId || null };
 }

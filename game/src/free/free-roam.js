@@ -2,11 +2,14 @@
 import * as THREE from 'three';
 import { POIS } from '../data/pois.js';
 import { FREE_TOKENS, TOKEN_RADIUS, TOKEN_FUEL, TOKEN_POINTS } from '../data/wind-tokens.js';
+import { RUNWAY } from '../data/islands.js';
 import { placeAircraft } from '../aircraft/aircraft-state.js';
+import { gradeTakeoff } from '../missions/mission-score.js';
 import { banner } from '../ui/hud-guidance.js';
 import { buildFreeTokens } from './free-tokens.js';
 
-export const FREE_START = { x: 60, z: 640, y: 112, heading: 345, speed: 64, throttle: 0.72 };
+// Free Flight starts parked on runway 18 (spec §3.5); the export name is kept for probes.
+export const FREE_START = { x: 40, y: RUNWAY.y + 1.56, z: -225, heading: 180, speed: 0, throttle: 0 };
 export const FREE_FUEL = 120;
 export const FREE_DEF = {
   num: 'FREE',
@@ -47,17 +50,19 @@ export function createFreeRoam({ world, scene, store } = {}) {
     run.messageUntil = num(time) + dur;
   }
 
+  // Debrief grid (exactly 6 cells): distance, landmarks, tokens, takeoff, landing, landings.
   function buildStats(run) {
     const log = run.freeLog || {};
     const dist = num(log.distance);
-    const top = num(log.topSpeed);
+    const tk = run.takeoff;
+    const landing = run.touchdown && run.touchdown.quality ? run.touchdown.quality : '—';
     return [
       { label: 'DISTANCE', value: `${(dist / 1000).toFixed(1)} km` },
-      { label: 'TOP SPEED', value: `${Math.round(top)} kts` },
       { label: 'LANDMARKS', value: `${countTrue(run.discovered)} / ${POIS.length}` },
       { label: 'TOKENS', value: `${num(log.tokens)} / ${FREE_TOKENS.length}` },
+      { label: 'TAKEOFF', value: tk ? `${tk.grade || '—'} · ${Math.round(tk.liftoffSpeed || 0)} kt` : '—' },
+      { label: 'LANDING', value: landing },
       { label: 'LANDINGS', value: `${num(log.landings)}` },
-      { label: 'LANES', value: `${num(log.lanes)} / ${Number.isFinite(run.laneTotal) ? run.laneTotal : laneTotal}` },
     ];
   }
 
@@ -73,6 +78,16 @@ export function createFreeRoam({ world, scene, store } = {}) {
 
   function refreshObjective(run, state) {
     if (!run || !state) return run;
+    // Parked (or stopped): the free card shows the takeoff / park instructions, not a landmark.
+    if (!run.timerRunning || state.status === 'parked' || state.status === 'stopped') {
+      const afterLanding = !!(run.freeLog && run.freeLog.landings > 0);
+      run.objective = afterLanding
+        ? { label: 'PARKED · RUNWAY 18', progress: 0, total: 1, sub: 'ENTER ENDS FLIGHT · X TAKES OFF AGAIN' }
+        : { label: 'RUNWAY 18 · TAKEOFF', progress: 0, total: 1, sub: 'RELEASE PARK (B) · ROTATE AT 45' };
+      run.target = null;
+      run.nearest = null;
+      return run;
+    }
     let bestIdx = -1;
     let bestDist = Infinity;
     let discoveredCount = 0;
@@ -113,7 +128,7 @@ export function createFreeRoam({ world, scene, store } = {}) {
 
   function start(state, time, presetId = 'day', presetLabel) {
     const pid = presetId || 'day';
-    placeAircraft(state, FREE_START, { fuelMax: FREE_FUEL, fuelStart: FREE_FUEL, cargo: 0, crosswind: 0, hull: 100 });
+    placeAircraft(state, FREE_START, { fuelMax: FREE_FUEL, fuelStart: FREE_FUEL, cargo: 0, crosswind: 0, hull: 100, parked: true });
     tokens.reset();
     tokens.setVisible(true);
     lanesSeen = new Set();
@@ -152,6 +167,9 @@ export function createFreeRoam({ world, scene, store } = {}) {
       rings: null,
       pads: null,
       landing: null,
+      timerRunning: false,
+      takeoff: null,
+      landings: 0,
       winTitle: 'Free Flight Log',
       blurb: '',
       stats: [],
@@ -209,6 +227,7 @@ export function createFreeRoam({ world, scene, store } = {}) {
     run.phase = 'ended';
     run.outcome = landed ? 'won' : 'lost';
     run.finishedAt = num(time);
+    gradeTakeoff(run.takeoff);
     const log = run.freeLog;
     if (!log) return [];
     const finalReason = landed ? '' : (reason || 'Crashed');
@@ -226,7 +245,9 @@ export function createFreeRoam({ world, scene, store } = {}) {
 
     if (landed) {
       run.winTitle = 'Flight Log';
-      run.blurb = 'No clock, no fail — just the isles and the line you wrote in the log.';
+      const grade = run.takeoff ? (run.takeoff.grade || '—') : '—';
+      const n = num(log.landings);
+      run.blurb = `No clock, no fail — takeoff ${grade}, ${n} ${n === 1 ? 'landing' : 'landings'} in the log.`;
       run.failTitle = '';
       run.failCause = '';
       run.failTip = '';
@@ -257,7 +278,7 @@ export function createFreeRoam({ world, scene, store } = {}) {
       return fx;
     }
 
-    run.elapsed += Number.isFinite(dt) ? dt : 0;
+    if (run.timerRunning) run.elapsed += Number.isFinite(dt) ? dt : 0;
     const log = run.freeLog;
     log.distance = num(state.distanceFlown);
     log.topSpeed = num(state.topSpeed);
@@ -265,7 +286,27 @@ export function createFreeRoam({ world, scene, store } = {}) {
 
     for (const ev of flightEvents || []) {
       if (!ev) continue;
-      if (ev.type === 'laneEnter') {
+      if (ev.type === 'liftoff') {
+        run.timerRunning = true;
+        run.takeoff = { grade: 'C', liftoffSpeed: ev.speed, rotateSpeed: ev.speed,
+          centerlineMax: ev.centerlineMax, positiveRateDelay: 99,
+          rollDistance: ev.rollDistance, duration: ev.duration, z: ev.z,
+          tailStrike: !!ev.tailStrike, liftoffAt: time, positiveRateAt: 0, score: 0 };
+        say(run, 'AIRBORNE — positive rate', 'good', time, 2.6);
+        fx.push({ type: 'liftoff', ...ev });
+      } else if (ev.type === 'positiveRate') {
+        if (run.takeoff) { run.takeoff.positiveRateAt = time;
+          run.takeoff.positiveRateDelay = Math.max(0, time - run.takeoff.liftoffAt); }
+        fx.push({ type: 'positiveRate' });
+      } else if (ev.type === 'rotate' || ev.type === 'flaps' || ev.type === 'airbrake'
+          || ev.type === 'tailStrike' || ev.type === 'parkingBrake') {
+        fx.push(ev);
+        if (ev.type === 'flaps') say(run, `FLAPS ${ev.label}`, 'info', time, 1.6);
+      } else if (ev.type === 'parked') {
+        // auto-latched back to parked at rest on the runway (aborted takeoff or re-park)
+        say(run, 'Parked — X takes off again', 'good', time, 3.2);
+        fx.push(ev);
+      } else if (ev.type === 'laneEnter') {
         if (run.elapsed > 0.4) {
           if (ev.kind === 'gold') say(run, `GOLD TRADE — ${ev.name}: surge + fuel`, 'gold', time, 2.6);
           else if (ev.kind === 'lift') say(run, `UPDRAFT — ${ev.name}: free climb`, 'lift', time, 2.4);
@@ -370,9 +411,11 @@ export function createFreeRoam({ world, scene, store } = {}) {
     run.liveScore = score;
     run.stats = buildStats(run);
 
-    // landing-stop ends the flight (touchdown alone does not)
+    // landing-stop parks and refuels — it does NOT end the flight; ENTER while parked logs it
     if (state.status === 'stopped') {
-      fx.push(...finish(run, state, time, { landed: true }));
+      state.status = 'parked'; state.parkingBrake = true; state.speed = 0; state.throttle = 0;
+      say(run, 'Parked — refuelled. ENTER ends the flight · X takes off again', 'good', time, 5.0);
+      fx.push({ type: 'parked' });
       return fx;
     }
 
@@ -383,8 +426,9 @@ export function createFreeRoam({ world, scene, store } = {}) {
     if (!run || run.id !== 'free' || run.phase !== 'flying' || run.freeEnded) return [];
     run.touchdown = touchdown;
     run.freeLog.landings += 1;
+    run.landings = num(run.landings) + 1;
     state.fuel = state.fuelMax;
-    say(run, 'Touchdown — refuelled to full. Brake with S', 'good', time, 3.2);
+    say(run, 'Touchdown — refuelled to full. Brake with B', 'good', time, 3.2);
     return [{ type: 'touchdown', touchdown }, { type: 'refuel' }];
   }
 
@@ -434,6 +478,8 @@ export function createFreeRoam({ world, scene, store } = {}) {
     onTouchdown,
     onCrash,
     finish,
+    // Explicit end from the debrief path: player pressed ENTER while parked after landing.
+    endFlight: (run, state, time) => finish(run, state, time, { landed: true }),
     setPreset,
     animate,
     hideAll,

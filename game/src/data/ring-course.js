@@ -17,4 +17,4 @@ export const RING_COURSE = [
 
 export const RING_RADIUS = 18;
 export const RING_PASS_RADIUS = 20;
-export const RING_TIME_LIMIT = 150;
+export const RING_TIME_LIMIT = 160;

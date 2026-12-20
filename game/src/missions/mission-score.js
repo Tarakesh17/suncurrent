@@ -14,7 +14,36 @@ export function gradeFor(score, cuts) {
   return 'C';
 }
 
+// Takeoff quality: Vr accuracy (46 kt ideal), centreline discipline and positive-rate delay.
+export function gradeTakeoff(rec) {
+  if (!rec) return null;
+  const delay = rec.positiveRateAt > 0 ? Math.max(0, rec.positiveRateAt - rec.liftoffAt) : 99;
+  const score = Math.max(0, Math.min(100, Math.round(
+    40 - Math.abs(rec.liftoffSpeed - 46) * 6
+    + Math.max(0, 30 - rec.centerlineMax * 3)
+    + Math.max(0, 30 - Math.max(0, delay - 1.5) * 6))));
+  const grade = score >= 85 ? 'S' : score >= 70 ? 'A' : score >= 50 ? 'B' : 'C';
+  rec.score = score;
+  rec.positiveRateDelay = delay;
+  rec.grade = rec.tailStrike && (grade === 'S' || grade === 'A') ? 'B' : grade;
+  return rec;
+}
+
 const DEFAULT_RATE = { rings: 12, courier: 8, landing: 6, hybrid: 7 };
+
+// TAKEOFF stat cell: `S · 46 kt`, or a dash when the run never left the runway.
+function takeoffStat(run) {
+  const tk = run && run.takeoff;
+  if (!tk) return { label: 'TAKEOFF', value: '—' };
+  return { label: 'TAKEOFF', value: `${tk.grade || '—'} · ${Math.round(tk.liftoffSpeed || 0)} kt` };
+}
+
+// Blurb lead-in: "Takeoff S at 46 kt" (empty when there is no takeoff record).
+function takeoffLead(run) {
+  const tk = run && run.takeoff;
+  if (!tk) return '';
+  return `Takeoff ${tk.grade || '—'} at ${Math.round(tk.liftoffSpeed || 0)} kt`;
+}
 
 function defFor(run) {
   if (!run) return null;
@@ -59,31 +88,34 @@ export function liveScore(run, state) {
 }
 
 export function finalizeRun(run, state) {
+  gradeTakeoff(run.takeoff);
   run.score = liveScore(run, state);
   run.grade = gradeFor(run.score, cutsFor(run));
   const timeUsed = formatTime(run.elapsed);
   const kind = kindFor(run);
+  const tkCell = takeoffStat(run);
+  const lead = takeoffLead(run);
 
   if (kind === 'rings') {
     if (run.id === 'squall-line') {
       run.winTitle = 'Squall Line threaded!';
-      run.blurb = `Eight storm rings threaded in ${timeUsed}, with ${run.goldTime.toFixed(1)} s spent riding the gold trade through the shear.`;
+      run.blurb = `${lead ? `${lead}. ` : ''}Eight storm rings threaded in ${timeUsed}, with ${run.goldTime.toFixed(1)} s spent riding the gold trade through the shear.`;
       run.stats = [
         { label: 'TIME', value: timeUsed },
         { label: 'RINGS', value: '8 / 8' },
+        tkCell,
         { label: 'TOP SPEED', value: `${Math.round(state.topSpeed)} kts` },
-        { label: 'GOLD LANE', value: `${run.goldTime.toFixed(1)} s` },
         { label: 'HULL', value: `${Math.round(state.hull)}%` },
         { label: 'FUEL LEFT', value: `${Math.round(state.fuel)} l` },
       ];
     } else {
       run.winTitle = 'Archipelago cleared!';
-      run.blurb = `Ten rings threaded in ${timeUsed}, with ${run.goldTime.toFixed(1)} s spent riding the gold trade.`;
+      run.blurb = `${lead ? `${lead}. ` : ''}Ten rings threaded in ${timeUsed}, with ${run.goldTime.toFixed(1)} s spent riding the gold trade.`;
       run.stats = [
         { label: 'TIME', value: timeUsed },
         { label: 'RINGS', value: '10 / 10' },
+        tkCell,
         { label: 'TOP SPEED', value: `${Math.round(state.topSpeed)} kts` },
-        { label: 'GOLD LANE', value: `${run.goldTime.toFixed(1)} s` },
         { label: 'HULL', value: `${Math.round(state.hull)}%` },
         { label: 'FUEL LEFT', value: `${Math.round(state.fuel)} l` },
       ];
@@ -91,23 +123,23 @@ export function finalizeRun(run, state) {
   } else if (kind === 'courier') {
     if (run.id === 'dawn-post') {
       run.winTitle = 'Dawn Post delivered';
-      run.blurb = `Every dawn post got its mail before the wind built, with ${Math.round(state.fuel)} litres still in the tank.`;
+      run.blurb = `${lead ? `${lead}. ` : ''}Every dawn post got its mail before the wind built, with ${Math.round(state.fuel)} litres still in the tank.`;
       run.stats = [
         { label: 'TIME', value: timeUsed },
         { label: 'CRATES', value: '5 / 5' },
+        tkCell,
         { label: 'TOP SPEED', value: `${Math.round(state.topSpeed)} kts` },
-        { label: 'GOLD LANE', value: `${run.goldTime.toFixed(1)} s` },
         { label: 'HULL', value: `${Math.round(state.hull)}%` },
         { label: 'FUEL LEFT', value: `${Math.round(state.fuel)} l` },
       ];
     } else {
       run.winTitle = 'All four crates delivered';
-      run.blurb = `Every island post got its mail, with ${Math.round(state.fuel)} litres still in the tank.`;
+      run.blurb = `${lead ? `${lead}. ` : ''}Every island post got its mail, with ${Math.round(state.fuel)} litres still in the tank.`;
       run.stats = [
         { label: 'TIME', value: timeUsed },
         { label: 'CRATES', value: '4 / 4' },
+        tkCell,
         { label: 'TOP SPEED', value: `${Math.round(state.topSpeed)} kts` },
-        { label: 'GOLD LANE', value: `${run.goldTime.toFixed(1)} s` },
         { label: 'HULL', value: `${Math.round(state.hull)}%` },
         { label: 'FUEL LEFT', value: `${Math.round(state.fuel)} l` },
       ];
@@ -115,24 +147,30 @@ export function finalizeRun(run, state) {
   } else if (kind === 'hybrid') {
     const td = (run.landing && run.landing.touch) || { quality: 'Smooth', sink: 0, centerOffset: 0 };
     run.winTitle = 'Island Hop complete!';
-    run.blurb = `Three hilltop drops, then a ${td.quality.toLowerCase()} touchdown on runway 18 at ${td.sink.toFixed(1)} m/s with ${Math.round(state.fuel)} litres still in the tank.`;
+    const tdText = `${td.quality.toLowerCase()} touchdown on runway 18 at ${td.sink.toFixed(1)} m/s with ${Math.round(state.fuel)} litres still in the tank`;
+    run.blurb = lead
+      ? `${lead}, then three hilltop drops and a ${tdText}.`
+      : `Three hilltop drops, then a ${tdText}.`;
     run.stats = [
       { label: 'DROPS', value: '3 / 3' },
+      tkCell,
       { label: 'TOUCHDOWN', value: `${td.quality} · ${td.sink.toFixed(1)} m/s` },
       { label: 'CENTRELINE', value: `${td.centerOffset.toFixed(1)} m off` },
       { label: 'TIME', value: timeUsed },
-      { label: 'HULL', value: `${Math.round(state.hull)}%` },
       { label: 'FUEL LEFT', value: `${Math.round(state.fuel)} l` },
     ];
   } else {
-    const td = run.landing.touch;
+    // A landing-contract win normally has a touchdown record; fall back cleanly if a rollout
+    // reaches a stop without one (staged/harness rollouts, spec §6.3).
+    const td = (run.landing && run.landing.touch) || { quality: 'Smooth', sink: 0, centerOffset: 0 };
     run.winTitle = 'Welcome home to Kestrel Cay';
-    run.blurb = `${td.quality} touchdown at ${td.sink.toFixed(1)} m/s, ${td.centerOffset.toFixed(1)} m off the centreline.`;
+    const tdText = `${td.quality.toLowerCase()} touchdown at ${td.sink.toFixed(1)} m/s, ${td.centerOffset.toFixed(1)} m off the centreline`;
+    run.blurb = lead ? `${lead}, then a ${tdText}.` : `${td.quality} touchdown at ${td.sink.toFixed(1)} m/s, ${td.centerOffset.toFixed(1)} m off the centreline.`;
     run.stats = [
+      tkCell,
       { label: 'TOUCHDOWN', value: `${td.quality} · ${td.sink.toFixed(1)} m/s` },
       { label: 'CENTRELINE', value: `${td.centerOffset.toFixed(1)} m off` },
       { label: 'TIME', value: timeUsed },
-      { label: 'CROSSWIND', value: `${state.crosswind.toFixed(1)} m/s →` },
       { label: 'HULL', value: `${Math.round(state.hull)}%` },
       { label: 'FUEL LEFT', value: `${Math.round(state.fuel)} l` },
     ];

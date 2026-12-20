@@ -41,9 +41,10 @@ export function createTitleScreen(el, { getBest, onSelect, onStart } = {}) {
       <div class="title-status" role="status" aria-live="polite"></div>
       <div class="title-cta-row">
         <button class="takeoff-btn" type="button" data-action="start">TAKE OFF ▶</button>
-        <span class="title-keys"><kbd>←</kbd><kbd>→</kbd> or click · <kbd>Enter</kbd> take off · <kbd>1</kbd>–<kbd>6</kbd> contracts · <kbd>F</kbd> free flight · <kbd>T</kbd> sky in free</span>
+        <span class="title-keys"><kbd>←</kbd><kbd>→</kbd> or click · <kbd>Enter</kbd> take off · <kbd>1</kbd>–<kbd>6</kbd> contracts · <kbd>F</kbd> flaps in flight · <kbd>F</kbd> free flight · <kbd>T</kbd> sky in free</span>
       </div>
-      <div class="title-credit">W/S PITCH · A/D / ←→ BANK · Q/E RUDDER · X/Z THROTTLE · SHIFT BOOST · C CAM · R RESTART · ESC PAUSE</div>
+      <!-- Measured at the 1280x720 capture size: 965 px in a 1203 px CTA (Arial fallback 990 px); 718/737 at the 768 px responsive size. Keep one line. -->
+      <div class="title-credit">W/S PITCH · A/D / ←→ BANK · Q/E RUDDER · X/Z THROTTLE · SHIFT BOOST · B BRAKE · F FLAPS · V AIRBRAKE · C CAM · R RESTART · ESC PAUSE</div>
     </div>
   `;
 
@@ -53,7 +54,25 @@ export function createTitleScreen(el, { getBest, onSelect, onStart } = {}) {
   const itemEls = [...cardEls, freeEl];
   const startBtn = el.querySelector('.takeoff-btn');
   const statusEl = el.querySelector('.title-status');
+  const boardEl = el.querySelector('.contract-board');
+  const creditEl = el.querySelector('.title-credit');
   const pulseTimers = new Map();
+
+  // overlay.css is frozen: on very short viewports (768x480) trim vertical gaps just enough to keep
+  // the credit line inside the viewport instead of below the fold.
+  function fitTitle() {
+    if (el.classList.contains('hidden')) return;
+    el.style.gap = '';
+    el.style.paddingBottom = '';
+    if (boardEl) boardEl.style.gap = '';
+    if (creditEl) creditEl.style.lineHeight = '';
+    if (el.scrollHeight > window.innerHeight + 0.5) {
+      el.style.gap = '0px';
+      el.style.paddingBottom = '0px';
+      if (creditEl) creditEl.style.lineHeight = '1';
+      if (boardEl) boardEl.style.gap = '3px';
+    }
+  }
 
   function unlocked(id) {
     if (id === FREE_ID) return true;
@@ -205,13 +224,16 @@ export function createTitleScreen(el, { getBest, onSelect, onStart } = {}) {
     applySelected();
     setTitleStatus('');
     el.classList.remove('hidden');
+    fitTitle();
   }
   function hide() {
     el.classList.add('hidden');
   }
 
+  window.addEventListener('resize', fitTitle);
   refreshBest();
   applySelected();
+  fitTitle();
 
   return {
     el,

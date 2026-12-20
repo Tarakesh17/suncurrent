@@ -38,6 +38,14 @@ export function createAircraftState() {
     landedAt: 0,
     touchdownScore: 0,
     finishedAt: 0,
+    brake: false,          // B held (wheel brake)
+    parkingBrake: false,   // latched at rest; released by pressing B
+    flaps: 0,              // 0 = UP, 1 = TO, 2 = LAND
+    flapLatch: false,      // edge latch for the F key
+    airbrake: false,       // V held, airborne only
+    airbrakePrev: false,   // edge latch for airbrake events
+    parkWarnAt: -99,       // rate limit for the parking-brake callout
+    takeoff: null,         // takeoff record while on the ground / just after liftoff
   };
 }
 
@@ -77,6 +85,36 @@ export function placeAircraft(state, spec, cfg = {}) {
   state.finishedAt = 0;
   state.view = 'chase';
   state.forward.set(Math.sin(state.heading * Math.PI / 180), 0, -Math.cos(state.heading * Math.PI / 180));
+
+  // opt-in parked placement (default stays airborne byte-identical)
+  state.brake = false;
+  state.airbrake = false;
+  state.flapLatch = false;
+  state.flaps = cfg.parked ? 1 : (cfg.flaps ?? 0);
+  state.parkingBrake = !!cfg.parked;
+  if (cfg.parked) {
+    state.pos.set(spec.x, spec.y, spec.z);
+    state.heading = spec.heading ?? 180;
+    state.pitch = 0; state.pitchVel = 0; state.bank = 0;
+    state.speed = 0; state.throttle = 0;
+    state.grounded = true; state.status = 'parked';
+    state.verticalSpeed = 0; state.gustY = 0;
+    state.landedAt = 0; state.touchdown = null;
+    state.topSpeed = 0;
+    state.takeoff = { phase: 'roll', startX: spec.x, startZ: spec.z, rotateCalled: false,
+      tailStrike: false, lastStrikeAt: -99, rollStartedAt: 0, liftoffAt: 0, liftoffSpeed: 0,
+      rollDistance: 0, centerlineMax: 0, positiveRate: false, positiveRateAt: 0, graceUntil: 0 };
+    // keep forward consistent when spec.heading was omitted and we defaulted to runway 18
+    state.forward.set(Math.sin(state.heading * Math.PI / 180), 0, -Math.cos(state.heading * Math.PI / 180));
+  } else {
+    state.takeoff = null;
+  }
+}
+
+// Re-park a live aircraft (Free Flight takeoff-again) without touching fuel, cargo or elapsed time.
+export function parkAircraft(state, spec) {
+  placeAircraft(state, spec, { parked: true, fuelMax: state.fuelMax,
+    fuelStart: state.fuel, hull: state.hull, cargo: state.cargo, crosswind: state.crosswind });
 }
 
 export function aircraftQuaternion(state, out = new THREE.Quaternion()) {

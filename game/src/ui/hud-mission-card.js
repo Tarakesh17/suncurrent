@@ -3,19 +3,24 @@ import { drawGlassPanel, drawText, drawPill, DISPLAY } from './hud-canvas.js';
 import { formatTime } from '../core/math-helpers.js';
 
 function drawDots(ctx, run, state, x, y, time) {
-  const total = run.objective.total || 1;
-  const done = run.phase === 'won' ? total : run.objective.progress || 0;
+  const obj = run.objective || {};
+  const total = obj.total || 1;
+  const done = run.phase === 'won' ? total : obj.progress || 0;
+  // Run objects without the field (older callers) keep the legacy always-running timer look.
+  const timerRunning = run.timerRunning ?? true;
   if (run.id === 'landing') {
-    // two wide step pills: LINE UP / STOP
-    const steps = ['LINE UP', 'STOP'];
+    // two wide step pills: TAKEOFF / LAND (the clock arms at liftoff)
+    const steps = ['TAKEOFF', 'LAND'];
+    const activeFlags = [!timerRunning, timerRunning && !state.grounded];
+    const completeFlags = [timerRunning, timerRunning && !!state.grounded];
     steps.forEach((label, i) => {
-      const sx = x + i * 166;
-      const active = i === 0 ? !state.grounded : state.grounded;
-      const complete = (i === 0 && state.grounded) || (i === 1 && run.phase === 'won');
+      const sx = x + 22 + i * 164;
+      const active = activeFlags[i];
+      const complete = completeFlags[i];
       const fill = complete ? 'rgba(103, 231, 166, 0.32)' : active ? 'rgba(255, 210, 87, 0.28)' : 'rgba(8, 40, 52, 0.5)';
       const border = complete ? '#67e7a6' : active ? '#ffd257' : 'rgba(196, 240, 250, 0.32)';
-      drawPill(ctx, sx, y - 15, 156, 24, fill, border, { radius: 12, lineWidth: 1.8 });
-      drawText(ctx, label, sx + 78, y + 2, 12, complete ? '#b9ffd8' : active ? '#ffe59b' : '#bfe4ec', { align: 'center', weight: 900, spacing: 1.4 });
+      drawPill(ctx, sx, y - 15, 154, 24, fill, border, { radius: 12, lineWidth: 1.8 });
+      drawText(ctx, label, sx + 77, y + 2, 12, complete ? '#b9ffd8' : active ? '#ffe59b' : '#bfe4ec', { align: 'center', weight: 900, spacing: 1.4 });
     });
     return;
   }
@@ -71,10 +76,11 @@ export function drawMissionCard(ctx, state, run, time) {
   const def = run.def;
   drawText(ctx, `MISSION ${def.num} · ${def.title.toUpperCase()}`, x + 22, y + 28, 13, '#ffd257', { weight: 900, spacing: 1.4 });
 
-  const remaining = Math.max(0, run.timeLimit - run.elapsed);
-  const low = remaining <= 20 && run.phase === 'flying';
+  const timerRunning = run.timerRunning ?? true;
+  const remaining = Math.max(0, (run.timeLimit ?? 0) - (run.elapsed ?? 0));
+  const low = timerRunning && remaining <= 20 && run.phase === 'flying';
   const blink = low ? 0.72 + 0.28 * Math.abs(Math.sin(time * 5.5)) : 1;
-  drawText(ctx, low ? 'TIME LEFT — HURRY' : 'TIME LEFT', x + 22, y + 50, 11, low ? '#ffb09f' : '#9fd3dc', { weight: 800, spacing: 1.2 });
+  drawText(ctx, !timerRunning ? 'CLOCK ARMED' : low ? 'TIME LEFT — HURRY' : 'TIME LEFT', x + 22, y + 50, 11, low ? '#ffb09f' : '#9fd3dc', { weight: 800, spacing: 1.2 });
   ctx.save();
   ctx.globalAlpha = blink;
   drawText(ctx, formatTime(remaining), x + 22, y + 94, 46, low ? '#ff8a76' : '#fff7e3', { font: DISPLAY, weight: 900 });
@@ -86,11 +92,15 @@ export function drawMissionCard(ctx, state, run, time) {
 
   drawDots(ctx, run, state, x + 24, y + 112, time);
 
-  const obj = run.objective;
+  const obj = run.objective || {};
   const label = run.id === 'courier'
-    ? `${obj.label} · ${obj.progress}/${obj.total} · ${obj.sub}`
+    ? `${obj.label ?? ''} · ${obj.progress ?? 0}/${obj.total ?? 1} · ${obj.sub ?? ''}`
     : run.id === 'rings'
-      ? `${obj.label} · ${obj.progress}/${obj.total} CLEARED`
-      : `${obj.label} · ${obj.sub}`;
-  drawText(ctx, label, x + 22, y + 141, 12.5, '#a9e8f2', { weight: 800, spacing: 0.5, maxWidth: w - 44 });
+      ? `${obj.label ?? ''} · ${obj.progress ?? 0}/${obj.total ?? 1} CLEARED`
+      : `${obj.label ?? ''} · ${obj.sub ?? ''}`;
+  // Parked objective copy ("RUNWAY 18 · TAKEOFF · RELEASE PARK (B) · ROTATE AT 45", 404 px at 12.5)
+  // is longer than the 318 px line; shrink the font instead of condensing glyphs via fillText maxWidth.
+  drawText(ctx, label, x + 22, y + 141, timerRunning ? 12.5 : 9.6, '#a9e8f2', {
+    weight: 800, spacing: timerRunning ? 0.5 : 0.35, maxWidth: w - 44,
+  });
 }

@@ -13,6 +13,7 @@ export const COVER_RECIPE = {
     speed: 96, throttle: 0.82, fuel: 20, fuelMax: 28, hull: 90, topSpeed: 118,
   },
   elapsed: 49.4,
+  takeoff: { grade: 'S', liftoffSpeed: 46, centerlineMax: 1.1 },
   goldTime: 15.0,
   liftTime: 2.0,
   passed: 7,
@@ -34,6 +35,7 @@ export const TITLE_RECIPE = {
     'squall-line': { score: 2680, grade: 'S' },
   },
   selected: 'island-hop',
+  takeoff: { grade: 'S', liftoffSpeed: 46, centerlineMax: 1.1 },
   plane: {
     x: 360, y: 130, z: 560, heading: 318, pitch: 0.055, bank: 0.3,
     speed: 80, throttle: 0.74, fuel: 40, fuelMax: 50, hull: 100,
@@ -50,6 +52,7 @@ export const WIN_RECIPE = {
     speed: 52, throttle: 0.12, fuel: 32, fuelMax: 50, hull: 100, topSpeed: 104,
   },
   elapsed: 38.4,
+  takeoff: { grade: 'S', liftoffSpeed: 46, centerlineMax: 1.1 },
   touchdown: {
     sink: 1.2, bankDeg: 2.2, quality: 'Butter', centerOffset: 2.4,
     z: 188, x: 42.4, score: 1204, time: 36.6,
@@ -66,6 +69,7 @@ export const LOSS_RECIPE = {
     speed: 62, throttle: 0.35, fuel: 0, fuelMax: 56, hull: 82, topSpeed: 109,
   },
   elapsed: 96.4,
+  takeoff: { grade: 'A', liftoffSpeed: 47, centerlineMax: 2.4 },
   delivered: 1,
   camera: { side: 11.5, back: 20, up: 4.6, ahead: 36, lookUp: 2.2 },
   trailExtent: 0,

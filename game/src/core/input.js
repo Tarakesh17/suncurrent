@@ -3,7 +3,7 @@ const HANDLED = new Set([
   'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyC', 'KeyR', 'KeyM',
   'KeyP', 'KeyH', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter',
   'Escape', 'ShiftLeft', 'ShiftRight', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6',
-  'KeyF', 'KeyT',
+  'KeyF', 'KeyT', 'KeyB', 'KeyV',
 ]);
 
 export function createInput() {
@@ -47,6 +47,9 @@ export function createInput() {
         throttleUp: held('KeyX') || hit('KeyX'),
         throttleDown: held('KeyZ') || hit('KeyZ'),
         boost: held('ShiftLeft', 'ShiftRight', 'Space'),
+        brake: held('KeyB'),
+        airbrake: held('KeyV'),
+        flaps: hit('KeyF'),
       };
     },
     endFrame() {

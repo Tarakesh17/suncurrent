@@ -1,5 +1,5 @@
 // Centre-screen guidance: reticle, on-screen target brackets, off-screen arrow, message pill, lane tint and hints.
-import { drawText, drawPill, laneColor } from './hud-canvas.js';
+import { drawText, drawPill, laneColor, FONT } from './hud-canvas.js';
 import { formatTime } from '../core/math-helpers.js';
 
 const TONE = {
@@ -140,14 +140,25 @@ export function drawGuidanceFront(ctx, state, run, time, showHint) {
     const fade = Math.min(1, (run.messageUntil - time) / 0.4);
     ctx.save();
     ctx.globalAlpha = fade;
-    ctx.font = '800 17px "Avenir Next", "Helvetica Neue", Arial, sans-serif';
-    const tw = Math.min(480, Math.max(300, ctx.measureText(run.message).width + 64));
+    // Measure at the normal 17 px weight 800 / 0.3 tracking so a long message (Free Flight parked
+    // line, 543 px) shrinks its font instead of being condensed by drawText's maxWidth.
+    const baseSize = 17;
+    let size = baseSize;
+    ctx.font = `800 ${size}px ${FONT}`;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0.3px';
+    let natural = ctx.measureText(run.message).width;
+    for (let pass = 0; pass < 2 && natural > 416 && size > 12; pass += 1) {
+      size = Math.max(12, size * 416 / natural);
+      ctx.font = `800 ${size}px ${FONT}`;
+      natural = ctx.measureText(run.message).width;
+    }
+    const tw = Math.min(480, Math.max(300, natural + 64));
     drawPill(ctx, 640 - tw / 2, 76, tw, 40, 'rgba(7, 42, 56, 0.78)', tone, { radius: 20, lineWidth: 2 });
     ctx.fillStyle = tone;
     ctx.beginPath();
     ctx.arc(640 - tw / 2 + 20, 96, 5, 0, Math.PI * 2);
     ctx.fill();
-    drawText(ctx, run.message, 640 + 8, 101, 17, '#fff9ea', { weight: 800, align: 'center', spacing: 0.3, maxWidth: tw - 64 });
+    drawText(ctx, run.message, 640 + 8, 101, size, '#fff9ea', { weight: 800, align: 'center', spacing: 0.3, maxWidth: tw - 64 });
     ctx.restore();
   }
 
@@ -166,14 +177,15 @@ export function drawGuidanceFront(ctx, state, run, time, showHint) {
 
   if (showHint) {
     // Keep this pill inside the gap between the instruments (x<=386) and minimap (x>=894) panels.
-    // Measured 455.3 px at 800 10px + 0.1px tracking (inner width 466 px); single-spaced to keep full words.
-    const hint = run && run.id === 'free'
-      ? 'W/S PITCH A/D ←/→ BANK Q/E RUDDER X/Z THROTTLE SHIFT BOOST C CAM T SKY'
-      : 'W/S PITCH A/D ←/→ BANK Q/E RUDDER X/Z THROTTLE SHIFT BOOST C CAM R RESTART';
+    // Two lines at 10 px 800 + 0.1 tracking: axes line ~393 px, mode keys ~280 px (~348 free), inside the 466 px inner width.
+    const keys = run && run.id === 'free'
+      ? 'B BRAKE · F FLAPS · V AIRBRK · C CAM · R RESTART · T SKY'
+      : 'B BRAKE · F FLAPS · V AIRBRK · C CAM · R RESTART';
     ctx.save();
     ctx.globalAlpha = 0.86;
-    drawPill(ctx, 390, 678, 500, 26, 'rgba(7, 42, 56, 0.6)', 'rgba(190, 236, 246, 0.26)', { radius: 13, lineWidth: 1.2 });
-    drawText(ctx, hint, 640, 696, 10, '#d7f2f7', { weight: 800, align: 'center', spacing: 0.1 });
+    drawPill(ctx, 390, 666, 500, 40, 'rgba(7, 42, 56, 0.6)', 'rgba(190, 236, 246, 0.26)', { radius: 13, lineWidth: 1.2 });
+    drawText(ctx, 'W/S PITCH · A/D ←/→ BANK · Q/E RUDDER · X/Z THROTTLE · SHIFT BOOST', 640, 682, 10, '#d7f2f7', { weight: 800, align: 'center', spacing: 0.1 });
+    drawText(ctx, keys, 640, 698, 10, '#d7f2f7', { weight: 800, align: 'center', spacing: 0.1 });
     ctx.restore();
   }
 }

@@ -6,8 +6,8 @@ export function createPauseScreen(el, { onResume, onRestart, onSelect }) {
       <div class="pause-title">PAUSED</div>
       <div class="pause-keys">
         <div><kbd>W</kbd>/<kbd>S</kbd> climb / dive &nbsp; <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> bank &nbsp; <kbd>Q</kbd>/<kbd>E</kbd> rudder</div>
-        <div><kbd>Z</kbd>/<kbd>X</kbd> throttle &nbsp; <kbd>Shift</kbd> boost &nbsp; <kbd>C</kbd> camera</div>
-        <div><kbd>F</kbd> free flight (title) &nbsp; <kbd>T</kbd> time &amp; weather (free flight) &nbsp; <kbd>1</kbd>–<kbd>6</kbd> contracts</div>
+        <div><kbd>Z</kbd>/<kbd>X</kbd> throttle · <kbd>Shift</kbd> boost · <kbd>B</kbd> wheel brake / park · <kbd>F</kbd> flaps (UP·TO·LAND) · <kbd>V</kbd> airbrake</div>
+        <div><kbd>C</kbd> camera · <kbd>R</kbd> restart · <kbd>F</kbd> free flight (title) · <kbd>T</kbd> sky (free) · <kbd>1</kbd>–<kbd>6</kbd> contracts</div>
         <div>Gold lane = surge + fuel &nbsp; · &nbsp; Blue = updraft &nbsp; · &nbsp; Dark = headwind</div>
       </div>
       <div class="debrief-actions pause-actions">
