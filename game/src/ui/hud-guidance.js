@@ -168,7 +168,7 @@ export function drawGuidanceFront(ctx, state, run, time, showHint) {
     // Keep this pill inside the gap between the instruments (x<=386) and minimap (x>=894) panels.
     // Measured 455.3 px at 800 10px + 0.1px tracking (inner width 466 px); single-spaced to keep full words.
     const hint = run && run.id === 'free'
-      ? 'W/S PITCH A/D ←/→ BANK Q/E RUDDER X/Z THROTTLE SHIFT BOOST C CAM T WEATHER'
+      ? 'W/S PITCH A/D ←/→ BANK Q/E RUDDER X/Z THROTTLE SHIFT BOOST C CAM T SKY'
       : 'W/S PITCH A/D ←/→ BANK Q/E RUDDER X/Z THROTTLE SHIFT BOOST C CAM R RESTART';
     ctx.save();
     ctx.globalAlpha = 0.86;

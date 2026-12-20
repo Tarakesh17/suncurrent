@@ -15,7 +15,7 @@
 - **05 Squall Line** — eight rings threaded through the **storm shear** in 2:20 on a 54 l tank, wind ×1.35, with hard gusts and a thirsty engine.
 - **06 Island Hop** — a two-stage hybrid in **golden light**: drop three hilltop crates, then bring her home to runway 18 and stop. Touch the runway early and you belly-flop before the mail is delivered.
 
-**Free Flight — open skies, no clock.** Press **F** from the board (always unlocked, even on a fresh save). Explore the isles with **10 landmarks** to discover (Kestrel Light, Kestrel Old Fort, Tallow Falls, Mango Lagoon, Palmwick Observatory, Halcyon Wind Farm, Driftwood Wreck, Beacon Firepeak, the Coral Gate sea arch and the Coral Relay Mast), collect **12 wind tokens** floating on the lanes (+10 l fuel each), and thread the **Coral Gate** sea arch at the right height for a bonus discovery. **T** cycles four time/weather presets live — **Dawn, Day, Golden Hour, Squall** — and **Day** restores the exact baseline scene. No timer and no fail state: land and stop for a **Flight Log** debrief (distance, top speed, discoveries, tokens, landings, lanes), or ditch and the same log records the crash. Discoveries and best flight log persist in `localStorage` (`suncurrent.free.v1`); campaign bests live in `suncurrent.best.v1`. Fly again with **R**, back to the board with **Esc**.
+**Free Flight — open skies, no clock.** Press **F** from the board (always unlocked, even on a fresh save). Explore the isles with **10 landmarks** to discover (Kestrel Light, Kestrel Old Fort, Tallow Falls, Mango Lagoon, Palmwick Observatory, Halcyon Wind Farm, Driftwood Wreck, Beacon Firepeak, the Coral Gate sea arch and the Coral Relay Mast), collect **12 wind tokens** floating on the lanes (+10 l fuel each), and thread the **Coral Gate** sea arch at the right height for a bonus discovery. **T** cycles four skies live — **Dawn, Day, Golden Hour, Squall** — and **Day** restores the exact baseline scene. No timer and no fail state: land and stop for a **Flight Log** debrief (distance, top speed, discoveries, tokens, landings, lanes), or ditch and the same log records the crash. Discoveries and best flight log persist in `localStorage` (`suncurrent.free.v1`); campaign bests live in `suncurrent.best.v1`. Fly again with **R**, back to the board with **Esc**.
 
 The twist is the **9 wind lanes** drawn across the isles: **3 gold trade lanes** (a speed surge that refuels you at 0.22 l/s at full strength), **3 lift updrafts** that let you climb free, and **3 headwind shears** that add drag and an extra 0.6 l/s of burn.
 
@@ -40,7 +40,7 @@ Open the page and pick a card: **← / →** or a click moves the gold selection
 | Board selection / take off | **← / →** move, **Enter** or click **TAKE OFF** |
 | Quick start contract | **1–6** (Ring Run, Courier Run, Crosswind Landing, Dawn Post, Squall Line, Island Hop) |
 | Free Flight | **F** (always unlocked) |
-| Time / weather in Free Flight | **T** cycles Dawn, Day, Golden Hour, Squall |
+| Sky preset (Free Flight) | **T** cycles Dawn, Day, Golden Hour, Squall |
 | Climb / dive | **W / ↑** climb, **S / ↓** dive (also airbrake on rollout) |
 | Bank | **A / D** or **← / →** |
 | Rudder / yaw | **Q / E** (secondary) |

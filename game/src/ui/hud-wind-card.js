@@ -33,7 +33,7 @@ function laneDirText(state, run) {
   const bearing = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360;
   const rel = angleDiffDeg(bearing, state.heading);
   if (Math.abs(rel) < 38) return 'AHEAD';
-  return rel > 0 ? 'RIGHT' : 'LEFT';
+  return rel > 0 ? 'TO THE RIGHT' : 'TO THE LEFT';
 }
 
 export function drawWindCard(ctx, state, run, time) {
@@ -72,7 +72,7 @@ export function drawWindCard(ctx, state, run, time) {
   drawText(ctx, title, x + 74, y + 72, inside ? 28 : 26, titleColor, { font: DISPLAY, weight: 900, maxWidth: w - 96 });
 
   const effect = inside
-    ? info.effect + (lane.kind === 'gold' ? ` · ${Math.round(lane.strength * lane.influence)} kt push` : lane.kind === 'lift' ? ` · +${Math.round(lane.strength * lane.influence)} m/s` : ` · −${Math.round(lane.strength * lane.influence)} kt`)
+    ? info.effect + (lane.kind === 'gold' ? ` · ${Math.round(lane.strength * lane.influence)} kt push` : lane.kind === 'lift' ? ` · +${Math.round(lane.strength * lane.influence)} m/s` : ` · ${Math.round(lane.strength * lane.influence)} kt`)
     : near
       ? `${nearInfo.effect} · ${laneDirText(state, run)}`
       : 'Gold = surge, blue = lift, dark = headwind';

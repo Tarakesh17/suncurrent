@@ -20,7 +20,7 @@ export function createDebriefScreen(el, { onRetry, onNext, onSelect, onTitle } =
     return [
       { label: 'DISTANCE', value: `${((l.distance || 0) / 1000).toFixed(1)} km` },
       { label: 'TOP SPEED', value: `${Math.round(l.topSpeed || 0)} kts` },
-      { label: 'DISCOVERIES', value: `${l.discoveries || 0} / 10` },
+      { label: 'LANDMARKS', value: `${l.discoveries || 0} / 10` },
       { label: 'TOKENS', value: `${l.tokens || 0} / 12` },
       { label: 'LANDINGS', value: String(l.landings || 0) },
       { label: 'LANES', value: `${l.lanes || 0} / 9` },

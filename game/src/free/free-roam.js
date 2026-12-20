@@ -54,7 +54,7 @@ export function createFreeRoam({ world, scene, store } = {}) {
     return [
       { label: 'DISTANCE', value: `${(dist / 1000).toFixed(1)} km` },
       { label: 'TOP SPEED', value: `${Math.round(top)} kts` },
-      { label: 'DISCOVERIES', value: `${countTrue(run.discovered)} / ${POIS.length}` },
+      { label: 'LANDMARKS', value: `${countTrue(run.discovered)} / ${POIS.length}` },
       { label: 'TOKENS', value: `${num(log.tokens)} / ${FREE_TOKENS.length}` },
       { label: 'LANDINGS', value: `${num(log.landings)}` },
       { label: 'LANES', value: `${num(log.lanes)} / ${Number.isFinite(run.laneTotal) ? run.laneTotal : laneTotal}` },
@@ -96,7 +96,7 @@ export function createFreeRoam({ world, scene, store } = {}) {
         label: spec.name.toUpperCase(),
         progress: discoveredCount,
         total: POIS.length,
-        sub: `DISCOVERED ${discoveredCount}/${POIS.length} · TOKENS ${tokenCount}/${FREE_TOKENS.length}`,
+        sub: `LANDMARKS ${discoveredCount}/${POIS.length} · TOKENS ${tokenCount}/${FREE_TOKENS.length}`,
       };
     } else {
       run.target = null;

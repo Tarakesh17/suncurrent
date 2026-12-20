@@ -41,7 +41,7 @@ export function createTitleScreen(el, { getBest, onSelect, onStart } = {}) {
       <div class="title-status" role="status" aria-live="polite"></div>
       <div class="title-cta-row">
         <button class="takeoff-btn" type="button" data-action="start">TAKE OFF ▶</button>
-        <span class="title-keys"><kbd>←</kbd><kbd>→</kbd> or click · <kbd>Enter</kbd> take off · <kbd>1</kbd>–<kbd>6</kbd> contracts · <kbd>F</kbd> free flight · <kbd>T</kbd> time/weather in free</span>
+        <span class="title-keys"><kbd>←</kbd><kbd>→</kbd> or click · <kbd>Enter</kbd> take off · <kbd>1</kbd>–<kbd>6</kbd> contracts · <kbd>F</kbd> free flight · <kbd>T</kbd> sky in free</span>
       </div>
       <div class="title-credit">W/S PITCH · A/D / ←→ BANK · Q/E RUDDER · X/Z THROTTLE · SHIFT BOOST · C CAM · R RESTART · ESC PAUSE</div>
     </div>

@@ -364,7 +364,7 @@ export function drawMinimap(ctx, state, run, world, time) {
     drawCount('TOKENS', `${got}/${totalTokens}`, y + 155, got >= totalTokens ? '#67e7a6' : '#ffd257');
     if (run.target && run.target.pos && state && state.pos) {
       const d = Math.round(state.pos.distanceTo(run.target.pos));
-      drawText(ctx, 'TARGET', lx, y + 178, 9, '#9fd3dc', { weight: 900, spacing: 1.1 });
+      drawText(ctx, 'NEAREST', lx, y + 178, 9, '#9fd3dc', { weight: 900, spacing: 1.1 });
       drawText(ctx, `${d} m`, rx, y + 178, 13, '#ffd257', { font: DISPLAY, weight: 900, align: 'right' });
     } else {
       drawText(ctx, 'ALL LANDMARKS FOUND', lx, y + 178, 8.5, '#67e7a6', { weight: 900, spacing: 0.3 });
