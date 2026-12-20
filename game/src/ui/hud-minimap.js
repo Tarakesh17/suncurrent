@@ -366,8 +366,13 @@ export function drawMinimap(ctx, state, run, world, time) {
       const d = Math.round(state.pos.distanceTo(run.target.pos));
       drawText(ctx, 'NEAREST', lx, y + 178, 9, '#9fd3dc', { weight: 900, spacing: 1.1 });
       drawText(ctx, `${d} m`, rx, y + 178, 13, '#ffd257', { font: DISPLAY, weight: 900, align: 'right' });
+    } else if (found >= totalPois) {
+      // Only claim all landmarks are found when the count agrees; all labels fit the 90 px column.
+      drawText(ctx, 'ALL FOUND', lx, y + 178, 8.5, '#67e7a6', { weight: 900, spacing: 0.3 });
+    } else if (state && (state.status === 'parked' || state.status === 'stopped')) {
+      drawText(ctx, 'TAKE OFF · EXPLORE', lx, y + 178, 8, '#ffd257', { weight: 900, spacing: 0.2 });
     } else {
-      drawText(ctx, 'ALL LANDMARKS FOUND', lx, y + 178, 8.5, '#67e7a6', { weight: 900, spacing: 0.3 });
+      drawText(ctx, 'EXPLORE THE ISLES', lx, y + 178, 8, '#e8fbf8', { weight: 900, spacing: 0.2 });
     }
   } else if (run && run.target && run.target.pos) {
     const d = Math.round(state.pos.distanceTo(run.target.pos));
