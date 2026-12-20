@@ -25,6 +25,15 @@ export const COVER_RECIPE = {
 
 export const TITLE_RECIPE = {
   time: 96.0,
+  // A mid-campaign board: five contracts cleared with medals, Island Hop unlocked and selected, Free Flight always open.
+  best: {
+    rings: { score: 3120, grade: 'S' },
+    courier: { score: 2648, grade: 'A' },
+    landing: { score: 3271, grade: 'S' },
+    'dawn-post': { score: 2510, grade: 'A' },
+    'squall-line': { score: 2680, grade: 'S' },
+  },
+  selected: 'island-hop',
   plane: {
     x: 360, y: 130, z: 560, heading: 318, pitch: 0.055, bank: 0.3,
     speed: 80, throttle: 0.74, fuel: 40, fuelMax: 50, hull: 100,

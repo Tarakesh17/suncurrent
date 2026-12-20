@@ -77,7 +77,9 @@ function stageCover(g, r) {
 }
 
 function stageTitle(g, r) {
+  if (r.best) g.best.setAll(r.best);
   g.showTitle();
+  if (r.selected && typeof g.title.setSelected === 'function') g.title.setSelected(r.selected);
   g.time = r.time;
   const { state } = g;
   applyPlane(state, r.plane);

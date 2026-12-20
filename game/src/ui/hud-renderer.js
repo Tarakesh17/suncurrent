@@ -2,6 +2,7 @@
 import { HUD_W, HUD_H } from './hud-canvas.js';
 import { drawCompassTape } from './hud-compass.js';
 import { drawMissionCard } from './hud-mission-card.js';
+import { drawFreeCard } from './hud-free-card.js';
 import { drawWindCard } from './hud-wind-card.js';
 import { drawInstruments } from './hud-instruments.js';
 import { drawMinimap } from './hud-minimap.js';
@@ -18,7 +19,8 @@ export function createHudRenderer(canvas) {
     if (state.view === 'cockpit') drawCockpitFrame(ctx, state, time);
     drawGuidanceBack(ctx, state, run, camera, time);
     drawCompassTape(ctx, state, run, time);
-    drawMissionCard(ctx, state, run, time);
+    if (run && run.id === 'free') drawFreeCard(ctx, state, run, time);
+    else drawMissionCard(ctx, state, run, time);
     drawWindCard(ctx, state, run, time);
     drawInstruments(ctx, state, run, time);
     drawMinimap(ctx, state, run, world, time);

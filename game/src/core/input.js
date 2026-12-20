@@ -2,7 +2,8 @@
 const HANDLED = new Set([
   'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyZ', 'KeyX', 'KeyC', 'KeyR', 'KeyM',
   'KeyP', 'KeyH', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter',
-  'Escape', 'ShiftLeft', 'ShiftRight', 'Digit1', 'Digit2', 'Digit3',
+  'Escape', 'ShiftLeft', 'ShiftRight', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6',
+  'KeyF', 'KeyT',
 ]);
 
 export function createInput() {

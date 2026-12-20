@@ -28,5 +28,22 @@ export function createBestStore() {
       return true;
     },
     all() { return { ...data }; },
+    // Replace the whole table (used by shot staging / tests) and persist it like record().
+    setAll(map) {
+      const next = {};
+      if (map && typeof map === 'object') {
+        for (const id of Object.keys(map)) {
+          const e = map[id];
+          if (e && typeof e.score === 'number') next[id] = { score: e.score, grade: typeof e.grade === 'string' ? e.grade : 'C' };
+        }
+      }
+      data = next;
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(data));
+      } catch {
+        // private mode: keep the in-memory table only
+      }
+      return { ...data };
+    },
   };
 }

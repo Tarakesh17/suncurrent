@@ -52,32 +52,33 @@ html, body {
 .title-screen {
   flex-direction: column;
   justify-content: space-between;
-  padding: 4.2vh 4.4vw 3.4vh;
+  padding: 2.4vh 3vw 2vh;
+  gap: 6px;
   background:
-    linear-gradient(90deg, rgba(5, 40, 54, 0.24) 0%, rgba(5, 40, 54, 0.1) 28%, rgba(5, 40, 54, 0) 46%),
-    linear-gradient(180deg, rgba(5, 40, 54, 0.03) 0%, rgba(5, 40, 54, 0) 12%, rgba(5, 40, 54, 0) 68%, rgba(5, 40, 54, 0.22) 100%);
+    linear-gradient(90deg, rgba(5, 40, 54, 0.26) 0%, rgba(5, 40, 54, 0.1) 30%, rgba(5, 40, 54, 0) 48%),
+    linear-gradient(180deg, rgba(5, 40, 54, 0.03) 0%, rgba(5, 40, 54, 0) 12%, rgba(5, 40, 54, 0) 66%, rgba(5, 40, 54, 0.28) 100%);
 }
 
-.title-hero { max-width: 640px; }
+.title-hero { max-width: 800px; }
 
 .brand-kicker {
   display: inline-block;
-  font-size: 15px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.24em;
   color: var(--gold);
   background: rgba(6, 38, 50, 0.44);
   border: 1px solid rgba(255, 210, 87, 0.6);
   border-radius: 999px;
-  padding: 6px 15px 5px;
-  margin-bottom: 12px;
+  padding: 4px 12px 3px;
+  margin-bottom: 7px;
 }
 
 .brand {
   margin: 0;
   font-family: "Arial Black", "Avenir Next Heavy", Impact, sans-serif;
-  font-size: clamp(54px, 6.5vw, 96px);
-  line-height: 0.94;
+  font-size: clamp(44px, 5.1vw, 68px);
+  line-height: 0.92;
   letter-spacing: 0.015em;
   color: #fff9e8;
   text-shadow: 0 4px 0 #0a3f4f, 0 7px 0 #ff9d2e, 0 14px 30px rgba(2, 22, 32, 0.55);
@@ -86,31 +87,40 @@ html, body {
 .brand em { font-style: normal; color: var(--gold); }
 
 .brand-sub {
-  margin-top: 16px;
-  font-size: clamp(19px, 1.9vw, 27px);
+  margin-top: 7px;
+  font-size: clamp(16px, 1.45vw, 21px);
   font-weight: 800;
-  letter-spacing: 0.34em;
+  letter-spacing: 0.32em;
   color: var(--teal);
   text-shadow: 0 2px 10px rgba(2, 22, 32, 0.7);
 }
 
 .brand-tag {
-  margin: 14px 0 0;
-  max-width: 500px;
-  font-size: 17px;
-  line-height: 1.45;
+  margin: 6px 0 0;
+  max-width: 780px;
+  font-size: 14px;
+  line-height: 1.38;
   font-weight: 600;
   color: #eaf9ff;
   text-shadow: 0 2px 8px rgba(2, 22, 32, 0.8);
 }
 
+.contract-board {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
 .mission-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  max-width: 1120px;
+  gap: 10px;
+  max-width: none;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .mission-card {
@@ -119,30 +129,31 @@ html, body {
   color: var(--cream);
   background: linear-gradient(160deg, rgba(8, 50, 65, 0.86), rgba(5, 32, 44, 0.86));
   border: 2px solid rgba(122, 214, 224, 0.35);
-  border-radius: 18px;
-  padding: 16px 18px 15px 92px;
-  min-height: 124px;
+  border-radius: 15px;
+  padding: 11px 13px 10px 72px;
+  min-height: 118px;
   font: inherit;
   cursor: pointer;
   box-shadow: 0 12px 26px rgba(2, 22, 32, 0.36);
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.mission-card:hover { transform: translateY(-3px); }
+.mission-card:hover { transform: translateY(-2px); }
 
-.mission-card.selected {
+.mission-card.selected,
+.free-card.selected {
   border-color: var(--gold);
-  transform: translateY(-6px);
-  box-shadow: 0 0 0 3px rgba(255, 210, 87, 0.28), 0 18px 30px rgba(2, 22, 32, 0.45);
+  transform: translateY(-4px);
+  box-shadow: 0 0 0 3px rgba(255, 210, 87, 0.28), 0 16px 28px rgba(2, 22, 32, 0.45);
   background: linear-gradient(160deg, rgba(14, 68, 84, 0.95), rgba(6, 34, 46, 0.95));
 }
 
 .mission-art {
   position: absolute;
-  left: 16px;
-  top: 18px;
-  width: 62px;
-  height: 62px;
+  left: 12px;
+  top: 12px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -153,66 +164,199 @@ html, body {
 .mission-art::after {
   content: "";
   position: absolute;
-  inset: 8px;
+  inset: 7px;
   border-radius: 50%;
-  border: 6px solid var(--gold);
+  border: 5px solid var(--gold);
   box-shadow: 0 0 12px rgba(255, 210, 87, 0.75);
 }
 
 .mission-card[data-id="courier"] .mission-art::after {
-  inset: 13px;
+  inset: 11px;
   border: 0;
-  border-radius: 6px;
-  background: repeating-linear-gradient(90deg, #ffd257 0 7px, #c67b2a 7px 12px);
+  border-radius: 5px;
+  background: repeating-linear-gradient(90deg, #ffd257 0 6px, #c67b2a 6px 10px);
   box-shadow: 0 0 0 3px #8a4e1f, 0 0 12px rgba(255, 210, 87, 0.5);
 }
 
 .mission-card[data-id="landing"] .mission-art::after {
-  inset: 12px 10px;
+  inset: 10px 8px;
   border: 0;
   border-radius: 4px;
-  background: repeating-linear-gradient(180deg, #ffd257 0 7px, #2b3a45 7px 14px);
+  background: repeating-linear-gradient(180deg, #ffd257 0 6px, #2b3a45 6px 12px);
   box-shadow: 0 0 0 3px #dfeef3;
 }
 
+.mission-card[data-id="dawn-post"] .mission-art::after {
+  inset: 11px;
+  border: 0;
+  border-radius: 50% 50% 44% 44% / 56% 56% 44% 44%;
+  background: linear-gradient(180deg, #ffe6b0 0 42%, #ff9f7a 42% 68%, #1d6c7e 68% 100%);
+  box-shadow: 0 0 0 3px rgba(255, 220, 172, 0.8), 0 0 12px rgba(255, 160, 120, 0.55);
+}
+
+.mission-card[data-id="squall-line"] .mission-art::after {
+  inset: 7px;
+  border: 5px solid #a9d6ff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px rgba(10, 63, 79, 0.9), 0 0 12px rgba(150, 205, 255, 0.8);
+}
+
+.mission-card[data-id="island-hop"] .mission-art::after {
+  inset: 11px 9px;
+  border: 0;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #ffd257 0 45%, #2b3a45 45% 55%, #ffcf7a 55% 100%);
+  box-shadow: 0 0 0 3px #ffe9a8, 0 0 12px rgba(255, 207, 122, 0.55);
+}
+
 .mission-num {
-  font-size: 12px;
+  display: block;
+  font-size: 10.5px;
   font-weight: 900;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.18em;
   color: var(--teal);
 }
 
 .mission-name {
   font-family: "Arial Black", "Avenir Next Heavy", sans-serif;
-  font-size: 23px;
+  font-size: 21px;
+  line-height: 1.1;
   letter-spacing: 0.01em;
-  margin: 2px 0 5px;
+  margin: 1px 0 3px;
   color: var(--gold);
 }
 
 .mission-desc {
-  font-size: 14px;
-  line-height: 1.35;
+  font-size: 13px;
+  line-height: 1.3;
   font-weight: 600;
   color: #e6f7fb;
+  min-height: 2.6em;
 }
 
 .mission-best {
-  margin-top: 7px;
-  font-size: 12px;
+  margin-top: 5px;
+  font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: #9fe6ef;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.title-cta {
-  text-align: center;
+/* Contract board states: locked (dimmed + badge), ready (unflown), cleared (best + medal). */
+.mission-lock {
+  display: none;
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  padding: 3px 7px 2px;
+  border-radius: 999px;
+  color: #ffd9d2;
+  background: rgba(255, 111, 91, 0.18);
+  border: 1px solid rgba(255, 111, 91, 0.6);
+}
+
+.mission-card.locked {
+  border-color: rgba(140, 170, 180, 0.28);
+  background: linear-gradient(160deg, rgba(8, 34, 44, 0.84), rgba(5, 24, 33, 0.84));
+}
+.mission-card.locked .mission-lock { display: inline-block; }
+.mission-card.locked .mission-art { filter: grayscale(1); opacity: 0.6; }
+.mission-card.locked .mission-num { color: #86a6b0; }
+.mission-card.locked .mission-name { color: #a8bcc4; }
+.mission-card.locked .mission-desc { color: #a3bac2; }
+.mission-card.locked .mission-best { color: #ffb09f; }
+/* A selected locked card keeps a muted gold edge so keyboard focus on it still reads as "selected, not playable". */
+.mission-card.locked.selected {
+  border-color: rgba(255, 210, 87, 0.6);
+  background: linear-gradient(160deg, rgba(10, 44, 56, 0.92), rgba(6, 30, 40, 0.92));
+}
+
+.mission-card.ready .mission-best { color: #9fe6ef; }
+.mission-card.cleared .mission-best { color: var(--gold); }
+
+@keyframes lockPulse {
+  0% { transform: translateY(-4px) translateX(0); box-shadow: 0 0 0 3px rgba(255, 111, 91, 0.8), 0 12px 22px rgba(2, 22, 32, 0.45); }
+  20% { transform: translateY(-4px) translateX(-6px); }
+  40% { transform: translateY(-4px) translateX(6px); }
+  60% { transform: translateY(-4px) translateX(-4px); }
+  80% { transform: translateY(-4px) translateX(3px); }
+  100% { transform: translateY(-4px) translateX(0); box-shadow: 0 0 0 0 rgba(255, 111, 91, 0), 0 12px 22px rgba(2, 22, 32, 0.35); }
+}
+.mission-card.pulse, .free-card.pulse, .mission-card.locked.selected.pulse { animation: lockPulse 0.56s ease; border-color: #ff8f7c; }
+
+/* Free Flight card: always-open sandbox banner under the six contract cards. */
+.free-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--cream);
+  cursor: pointer;
+  padding: 8px 16px 8px 12px;
+  border-radius: 15px;
+  border: 2px solid rgba(90, 240, 220, 0.55);
+  background: linear-gradient(100deg, rgba(8, 62, 74, 0.92), rgba(6, 40, 54, 0.9) 55%, rgba(28, 94, 90, 0.88));
+  box-shadow: 0 10px 22px rgba(2, 22, 32, 0.34);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.free-card:hover { transform: translateY(-2px); }
+.free-card.selected {
+  transform: translateY(-3px);
+  background: linear-gradient(100deg, rgba(10, 74, 86, 0.97), rgba(7, 46, 60, 0.96) 55%, rgba(36, 108, 102, 0.94));
+}
+.free-art {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
   font-size: 18px;
+  color: #062a36;
+  background: radial-gradient(circle at 35% 30%, #b9fff4, #5af0dc 72%);
+  border: 2px solid #eafffb;
+  box-shadow: 0 0 12px rgba(90, 240, 220, 0.55);
+}
+.free-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.free-kicker { font-size: 12.5px; font-weight: 900; letter-spacing: 0.18em; color: var(--teal); }
+.free-desc { font-size: 13.5px; font-weight: 700; color: #eaf9ff; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.free-card .free-best { flex: none; margin-top: 0; font-size: 11px; color: #fff3c4; white-space: nowrap; overflow: visible; }
+.free-card .free-best kbd { min-width: 20px; padding: 2px 6px; margin: 0 0 0 4px; font-size: 11px; }
+
+.title-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 17px;
   font-weight: 800;
   letter-spacing: 0.06em;
   color: #fff7e3;
   text-shadow: 0 2px 10px rgba(2, 22, 32, 0.9);
 }
+
+.title-status {
+  min-height: 18px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #ffb09f;
+  text-shadow: 0 2px 8px rgba(2, 22, 32, 0.95);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.title-status.show { opacity: 1; }
 
 kbd {
   display: inline-block;
@@ -228,9 +372,9 @@ kbd {
 }
 
 .title-credit {
-  margin-top: 6px;
-  font-size: 12px;
-  letter-spacing: 0.18em;
+  margin-top: 0;
+  font-size: 11px;
+  letter-spacing: 0.14em;
   font-weight: 700;
   color: #bfe8f2;
   opacity: 0.9;
@@ -541,3 +685,75 @@ kbd {
 
 .pause-actions { justify-content: center; margin-top: 18px; }
 .pause-keys kbd { margin: 0 2px; }
+
+/* ---------- Free Flight flight-log debrief (never a fail screen) ---------- */
+
+.debrief-screen.free-debrief .debrief-panel,
+.flight-log-panel {
+  border-color: rgba(90, 240, 220, 0.65);
+}
+
+.debrief-screen.free-debrief .debrief-panel::before,
+.flight-log-panel::before {
+  background: repeating-linear-gradient(90deg, #5af0dc 0 26px, #1d8f9e 26px 52px, #ffd257 52px 78px);
+}
+
+.debrief-screen.free-debrief .debrief-kicker {
+  color: #5af0dc;
+}
+
+.debrief-screen.free-debrief .score-big {
+  color: #5af0dc;
+  text-shadow: 0 3px 0 #0d5a66;
+}
+
+.debrief-screen.free-debrief .debrief-tip {
+  background: rgba(90, 240, 220, 0.1);
+  border-color: rgba(90, 240, 220, 0.4);
+  color: #d6fbf6;
+}
+
+.debrief-screen.free-debrief .debrief-tip strong { color: #5af0dc; }
+
+.debrief-screen.free-debrief .debrief-actions button:not(.primary) {
+  border-color: rgba(90, 240, 220, 0.5);
+}
+
+/* Small viewports: keep the full board (6 cards + free card + CTA) inside 768x480 without scroll. */
+@media (max-height: 620px) {
+  .title-screen { padding: 1.2vh 2vw 1vh; gap: 3px; }
+  .brand { font-size: clamp(30px, 4.4vw, 44px); }
+  .brand-kicker { font-size: 10px; padding: 2px 9px 2px; margin-bottom: 3px; }
+  .brand-sub { margin-top: 3px; font-size: clamp(12px, 1.3vw, 16px); }
+  .brand-tag { margin-top: 3px; font-size: 11.5px; line-height: 1.25; }
+  .contract-board { gap: 5px; }
+  .mission-row { gap: 6px; }
+  .mission-card { min-height: 92px; padding: 7px 9px 7px 52px; border-radius: 11px; }
+  .mission-art { left: 8px; top: 9px; width: 38px; height: 38px; }
+  .mission-art::after { inset: 5px; border-width: 4px; }
+  .mission-card[data-id="courier"] .mission-art::after { inset: 9px; }
+  .mission-card[data-id="landing"] .mission-art::after { inset: 8px 6px; }
+  .mission-card[data-id="dawn-post"] .mission-art::after { inset: 9px; }
+  .mission-card[data-id="island-hop"] .mission-art::after { inset: 9px 7px; }
+  .mission-num { font-size: 9px; }
+  .mission-name { font-size: 16px; margin: 0 0 2px; }
+  .mission-desc { font-size: 11px; line-height: 1.22; min-height: 2.4em; }
+  .mission-best { margin-top: 3px; font-size: 10px; }
+  .mission-lock { font-size: 8px; padding: 2px 5px; }
+  .free-card { padding: 5px 10px 5px 8px; border-radius: 11px; gap: 8px; }
+  .free-art { width: 28px; height: 28px; font-size: 13px; }
+  .free-kicker { font-size: 10.5px; }
+  .free-desc { font-size: 11px; }
+  .free-card .free-best { font-size: 9.5px; }
+  .title-cta { gap: 3px; font-size: 13px; }
+  .title-status { min-height: 13px; font-size: 10.5px; }
+  .takeoff-btn { font-size: 14px; padding: 9px 20px 8px; border-radius: 10px; }
+  .title-keys { font-size: 11px; }
+  .title-keys kbd { min-width: 20px; font-size: 10.5px; padding: 2px 5px; }
+  .title-credit { font-size: 9px; letter-spacing: 0.08em; }
+  .title-hero { max-width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mission-card.pulse, .free-card.pulse, .mission-card.locked.selected.pulse { animation: none; border-color: #ff8f7c; }
+}

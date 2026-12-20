@@ -47,6 +47,12 @@ export function stepFlight(state, ctrl, dt, ctx) {
   // --- lane sampling and forces ---
   const sample = sampleLaneField(ctx.laneField, state.pos);
   const forces = laneForces(sample);
+  const windScale = Number.isFinite(ctx && ctx.windScale) ? ctx.windScale : 1;
+  if (windScale !== 1) {
+    forces.forward *= windScale;
+    forces.gustTarget *= windScale;
+    forces.fuelRate *= windScale;
+  }
   const lane = sample.lane;
   state.lane = {
     kind: lane ? sample.kind : 'none',

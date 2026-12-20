@@ -1,4 +1,5 @@
-// Island hilltop drop pads for Courier Run: decks, gold drop rings, beacon columns and letter badges.
+// Island hilltop drop pads (Courier Run / Dawn Post / Island Hop): decks, gold drop rings,
+// beacon columns and letter badges. Pass a pad list to build a contract-specific set.
 import * as THREE from 'three';
 import { COURIER_PADS } from '../data/courier-pads.js';
 import { groundHeight } from '../world/terrain-height.js';
@@ -26,10 +27,11 @@ function letterTexture(letter) {
   return tex;
 }
 
-export function buildCourierBeacons(scene) {
+export function buildCourierBeacons(scene, opts = {}) {
+  const padList = Array.isArray(opts) ? opts : (opts.pads || COURIER_PADS);
   const group = new THREE.Group();
-  group.name = 'courier-beacons';
-  const pads = COURIER_PADS.map((spec) => {
+  group.name = (!Array.isArray(opts) && opts.name) || 'courier-beacons';
+  const pads = padList.map((spec) => {
     const y = groundHeight(spec.x, spec.z);
     const g = new THREE.Group();
     g.position.set(spec.x, y, spec.z);
@@ -150,5 +152,5 @@ export function buildCourierBeacons(scene) {
 
   function setVisible(v) { group.visible = v; }
 
-  return { group, pads, reset, setModes, update, setVisible };
+  return { group, pads, specs: padList, reset, setModes, update, setVisible };
 }

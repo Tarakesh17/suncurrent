@@ -17,15 +17,23 @@ import { createParticlePool } from './fx/particle-pool.js';
 import { createWingTrails } from './fx/wing-trails.js';
 import { createCrateDrops } from './fx/crate-parachute.js';
 import { createMissionRunner } from './missions/mission-runner.js';
+import { createFreeStore } from './free/free-store.js';
+import { createFreeRoam } from './free/free-roam.js';
 import { createHudRenderer } from './ui/hud-renderer.js';
 import { createTitleScreen } from './ui/title-screen.js';
 import { createDebriefScreen } from './ui/debrief-screen.js';
 import { createPauseScreen } from './ui/pause-screen.js';
 import { banner } from './ui/hud-guidance.js';
 import { RUNWAY } from './data/islands.js';
+import { MISSION_BY_ID } from './data/missions.js';
+import { PRESET_ORDER, DEFAULT_PRESET, getPreset, applyPreset } from './core/presets.js';
 import { syncLaneState } from './lanes/lane-field.js';
 
 const ZERO_CTRL = { pitch: 0, roll: 0, yaw: 0, throttleUp: false, throttleDown: false, boost: false };
+const CONTRACT_KEYS = [
+  ['Digit1', 'rings'], ['Digit2', 'courier'], ['Digit3', 'landing'],
+  ['Digit4', 'dawn-post'], ['Digit5', 'squall-line'], ['Digit6', 'island-hop'],
+];
 
 export function createGame(opts = {}) {
   const seed = Number.isFinite(opts.seed) ? opts.seed : SETTINGS.defaultSeed;
@@ -52,26 +60,34 @@ export function createGame(opts = {}) {
   const crates = createCrateDrops(scene);
   const runner = createMissionRunner(scene);
   runner.hideAll();
+  const freeStore = createFreeStore();
+  const free = createFreeRoam({ world, scene, store: freeStore });
+  free.hideAll();
   const hud = createHudRenderer(dom.hud);
   const audio = createAudio();
   const input = createInput();
 
   const g = {
-    renderer, camera, scene, world, aircraft, rig, state, particles, trails, crates, runner, hud, audio, input, best, dom,
+    renderer, camera, scene, world, aircraft, rig, state, particles, trails, crates, runner, free, freeStore, hud, audio, input, best, dom,
     seed, time: 0, dt: 0, mode: 'title', run: null, endTimer: 0, hintTime: 0, frozen: false, selectedMission: 'rings',
+    freePresetId: DEFAULT_PRESET,
     ctrl: { ...ZERO_CTRL },
     attract: { t: 0 },
     flightCtx: {
       laneField: world.laneField,
       runwayY: RUNWAY.y, runwayX: RUNWAY.x, runwayHalfW: RUNWAY.halfW,
       runwayStartZ: RUNWAY.startZ, runwayEndZ: RUNWAY.endZ,
+      windScale: 1,
     },
   };
 
   const title = createTitleScreen(dom.title, {
     getBest: (id) => best.get(id),
     onSelect: (id) => { g.selectedMission = id; },
-    onStart: (id) => g.startMission(id),
+    onStart: (id) => {
+      if (id === 'free') g.startFreeFlight(g.freePresetId || DEFAULT_PRESET);
+      else g.startMission(id);
+    },
   });
   const debrief = createDebriefScreen(dom.debrief, {
     onRetry: () => g.restartMission(),
@@ -118,10 +134,19 @@ export function createGame(opts = {}) {
   }
 
   // ---------- mission lifecycle ----------
+  function applyFlightPreset(id) {
+    const preset = applyPreset(world, scene, id);
+    g.flightCtx.windScale = preset.windScale;
+    return preset;
+  }
+
   g.startMission = function startMission(id) {
     const missionId = id || g.selectedMission || 'rings';
     g.selectedMission = missionId;
+    free.stop();
     runner.hideAll();
+    const def = MISSION_BY_ID[missionId];
+    applyFlightPreset(def && def.preset ? def.preset : DEFAULT_PRESET);
     title.setSelected(missionId);
     g.run = runner.start(missionId, state, g.time);
     g.mode = 'flying';
@@ -138,10 +163,66 @@ export function createGame(opts = {}) {
     state.frozen = false;
     updateChaseCamera(rig, state, 0.016, g.time, { snap: true, side: 0 });
     syncModel(0.016, g.time, ZERO_CTRL);
-    setStatus(`Mission started: ${g.run.def.title}`);
+    setStatus(`Contract started: ${g.run.def.title}`);
+  };
+
+  g.startFreeFlight = function startFreeFlight(presetId) {
+    const wanted = PRESET_ORDER.includes(presetId) ? presetId : (g.freePresetId || DEFAULT_PRESET);
+    const preset = getPreset(wanted);
+    g.freePresetId = preset.id;
+    g.selectedMission = 'free';
+    runner.hideAll();
+    runner.run = null;
+    const run = free.start(state, g.time, preset.id, preset.label.toUpperCase());
+    g.run = run;
+    applyFlightPreset(preset.id);
+    g.mode = 'flying';
+    g.endTimer = 0;
+    g.hintTime = g.time + 10;
+    g.ctrl = { ...ZERO_CTRL };
+    title.setSelected('free');
+    title.hide();
+    debrief.hide();
+    pause.hide();
+    aircraft.setCargo(state.cargo);
+    trails.reset();
+    crates.clear();
+    particles.clear();
+    state.frozen = false;
+    updateChaseCamera(rig, state, 0.016, g.time, { snap: true, side: 0 });
+    syncModel(0.016, g.time, ZERO_CTRL);
+    setStatus('Free flight: explore the Halcyon Isles');
+  };
+
+  g.setPreset = function setPreset(id, announce = true) {
+    const preset = applyFlightPreset(id);
+    g.freePresetId = preset.id;
+    if (g.run && g.run.id === 'free') {
+      free.setPreset(preset.id, preset.label.toUpperCase(), g.time);
+      if (announce) {
+        const mood = preset.id === 'squall' ? 'storm shear, heavy wind'
+          : preset.id === 'dawn' ? 'rose-gold dawn, stronger wind'
+            : preset.id === 'golden' ? 'low golden sun, calm trades' : 'clear blue day';
+        banner(g.run, `SKY — ${preset.label.toUpperCase()}`, `${mood} · wind ×${preset.windScale.toFixed(2)}`, '#5af0dc', g.time, 2.0);
+        setStatus(`Sky: ${preset.label}`);
+      }
+    }
+    return preset;
+  };
+
+  g.cyclePreset = function cyclePreset(dir = 1) {
+    if (!g.run || g.run.id !== 'free') return null;
+    const cur = PRESET_ORDER.indexOf(g.run.presetId);
+    const next = PRESET_ORDER[(cur + dir + PRESET_ORDER.length) % PRESET_ORDER.length];
+    return g.setPreset(next, true);
   };
 
   g.restartMission = function restartMission() {
+    if (free.active || (g.run && g.run.id === 'free')) {
+      const pid = (g.run && g.run.presetId) || g.freePresetId || DEFAULT_PRESET;
+      g.startFreeFlight(pid);
+      return;
+    }
     const id = g.run ? g.run.id : g.selectedMission;
     g.startMission(id || 'rings');
   };
@@ -151,19 +232,23 @@ export function createGame(opts = {}) {
     g.run = null;
     g.endTimer = 0;
     state.frozen = false;
+    free.stop();
     runner.run = null;
     runner.hideAll();
+    applyFlightPreset(DEFAULT_PRESET);
+    g.freePresetId = DEFAULT_PRESET;
     crates.clear();
     particles.clear();
     trails.reset();
     debrief.hide();
     pause.hide();
+    if (title.refreshBest) title.refreshBest();
     title.show();
     g.attract.t = 0;
     state.view = 'chase';
     placeAttract(0);
     updateChaseCamera(rig, state, 0.016, g.time, { snap: true, side: -9.5, back: 15.5, up: 4.4, ahead: 44 });
-    setStatus('Title screen: choose a mission');
+    setStatus('Title screen: choose a contract or free flight');
   };
 
   g.setPaused = function setPaused(v) {
@@ -174,7 +259,7 @@ export function createGame(opts = {}) {
     } else if (!v && g.mode === 'paused') {
       g.mode = 'flying';
       pause.hide();
-      setStatus(`Mission: ${g.run ? g.run.def.title : ''}`);
+      setStatus(g.run && g.run.id === 'free' ? 'Free flight' : `Contract: ${g.run ? g.run.def.title : ''}`);
     }
   };
 
@@ -183,9 +268,11 @@ export function createGame(opts = {}) {
     g.mode = 'debrief';
     pause.hide();
     title.hide();
-    const won = g.run.phase === 'won';
-    debrief.show(g.run, state, won ? best.get(g.run.id) : null);
-    setStatus(won ? `Mission complete: ${g.run.winTitle}` : `Mission failed: ${g.run.failTitle}`);
+    const isFree = g.run.id === 'free';
+    const won = isFree ? g.run.outcome === 'won' : g.run.phase === 'won';
+    debrief.show(g.run, state, isFree ? null : (won ? best.get(g.run.id) : null));
+    if (isFree) setStatus(g.run.outcome === 'won' ? 'Free flight logged' : `Flight ended: ${g.run.failTitle || 'crashed'}`);
+    else setStatus(won ? `Contract complete: ${g.run.winTitle}` : `Contract failed: ${g.run.failTitle}`);
   };
 
   // ---------- fx routing ----------
@@ -234,7 +321,34 @@ export function createGame(opts = {}) {
         g.endTimer = 1.3;
         audio.failTone();
         banner(run, run.failTitle.toUpperCase(), 'DEBRIEF INCOMING', '#ff8f7c', g.time, 1.5);
-        setStatus(`Mission failed: ${run.failTitle}`);
+        setStatus(`Contract failed: ${run.failTitle}`);
+      } else if (ev.type === 'token') {
+        const tp = ev.pos ? new THREE.Vector3(ev.pos[0], ev.pos[1], ev.pos[2]) : state.pos.clone();
+        audio.chime(2);
+        particles.burst(tp, 22, { color: 0xffd257, speed: 14, life: 1.0, size: 0.9, gravity: -1.2, spread: 9 });
+      } else if (ev.type === 'discover') {
+        const fp = ev.poi ? new THREE.Vector3(ev.poi.x, ev.poi.focusY, ev.poi.z) : state.pos.clone();
+        audio.chime(0);
+        particles.burst(fp, 30, { color: 0x7af5e6, speed: 16, life: 1.3, size: 1.0, gravity: -1.2, spread: 12 });
+        if (ev.index === 8) audio.chime(3);
+      } else if (ev.type === 'refuel') {
+        if (run) {
+          run.message = 'TOUCHDOWN — REFUELLED · BRAKE WITH S';
+          run.messageTone = 'good';
+          run.messageUntil = g.time + 3.2;
+        }
+      } else if (ev.type === 'freeEnd') {
+        g.mode = 'ending';
+        g.endTimer = ev.landed ? 1.05 : 1.3;
+        if (ev.landed) audio.fanfare();
+        else audio.failTone();
+        if (ev.landed) {
+          banner(run, 'FLIGHT LOGGED', `${run.score.toLocaleString('en-US')} PTS · ${run.freeLog.discoveries}/10 LANDMARKS · ${run.freeLog.tokens}/12 TOKENS`, '#5af0dc', g.time, 1.5);
+          setStatus(`Free flight logged: ${run.score} pts`);
+        } else {
+          banner(run, 'FLIGHT ENDED', `${String(ev.reason || 'Down').toUpperCase()} · LOG INCOMING`, '#ff8f7c', g.time, 1.5);
+          setStatus(`Free flight ended: ${ev.reason || 'crashed'}`);
+        }
       }
     }
   }
@@ -249,17 +363,47 @@ export function createGame(opts = {}) {
     const ctrl = ctrlOverride || (g.mode === 'flying' ? readControls() : ZERO_CTRL);
     g.ctrl = ctrl;
     const events = stepFlight(state, ctrl, dt, g.flightCtx);
-    if (state.status === 'flying' && !state.grounded) {
-      const contact = checkGroundContact(state, g.run.id === 'landing' && g.run.phase === 'flying');
+    const run = g.run;
+    const isFree = !!(run && run.id === 'free' && free.active);
+    if (state.status === 'flying' && !state.grounded && run) {
+      let canLand = false;
+      if (isFree) canLand = true;
+      else if (run.id === 'landing') canLand = run.phase === 'flying';
+      else if (run.id === 'island-hop') canLand = run.phase === 'flying' && !!run.pads && run.pads.count >= (run.pads.delivered ? run.pads.delivered.length : 3);
+      const contact = checkGroundContact(state, canLand);
       if (contact && contact.type === 'touchdown') {
-        applyFx(runner.onTouchdown(g.run, state, g.time, contact.touchdown));
+        const fx = isFree
+          ? free.onTouchdown(run, state, g.time, contact.touchdown)
+          : runner.onTouchdown(run, state, g.time, contact.touchdown);
+        applyFx(fx);
       } else if (contact && contact.type === 'crash') {
-        applyFx(runner.onCrash(g.run, state, g.time, contact));
+        const fx = isFree
+          ? free.onCrash(run, state, g.time, contact)
+          : runner.onCrash(run, state, g.time, contact);
+        applyFx(fx);
       }
     }
-    const fx = runner.update(state, dt, events, g.time);
+    const fx = isFree ? free.update(state, dt, events, g.time) : runner.update(state, dt, events, g.time);
     applyFx(fx);
     updateChaseCamera(rig, state, dt, g.time, { side: 0 });
+  }
+
+  function titleSelected() {
+    if (title.getSelected) {
+      const s = title.getSelected();
+      if (s) return s;
+    }
+    return g.selectedMission;
+  }
+
+  function startFromBoard(id) {
+    const sel = id || titleSelected();
+    if (title.selectAndStart) return title.selectAndStart(sel);
+    if (sel === 'free') { g.startFreeFlight(g.freePresetId || DEFAULT_PRESET); return true; }
+    const def = MISSION_BY_ID[sel];
+    if (def && def.unlock && !best.get(def.unlock)) return false;
+    g.startMission(sel);
+    return true;
   }
 
   function handleUiKeys() {
@@ -268,12 +412,13 @@ export function createGame(opts = {}) {
       audio.setMuted(!audio.isMuted());
     }
     if (g.mode === 'title') {
-      if (input.hit('ArrowLeft')) title.cycle(-1);
-      if (input.hit('ArrowRight')) title.cycle(1);
-      if (input.hit('Digit1')) g.startMission('rings');
-      else if (input.hit('Digit2')) g.startMission('courier');
-      else if (input.hit('Digit3')) g.startMission('landing');
-      else if (input.hit('Enter', 'Space')) g.startMission(title.getSelected());
+      if (input.hit('ArrowLeft')) { if (title.move) title.move(-1); else title.cycle(-1); }
+      if (input.hit('ArrowRight')) { if (title.move) title.move(1); else title.cycle(1); }
+      let quick = null;
+      for (const [code, id] of CONTRACT_KEYS) if (input.hit(code)) quick = id;
+      if (input.hit('KeyF')) quick = 'free';
+      if (quick) startFromBoard(quick);
+      else if (input.hit('Enter', 'Space')) startFromBoard(titleSelected());
     } else if (g.mode === 'flying') {
       if (input.hit('Escape', 'KeyP')) {
         g.setPaused(true);
@@ -281,6 +426,9 @@ export function createGame(opts = {}) {
         if (input.hit('KeyC')) {
           state.view = state.view === 'chase' ? 'cockpit' : 'chase';
           setStatus(state.view === 'cockpit' ? 'Cockpit camera' : 'Chase camera');
+        }
+        if (g.run && g.run.id === 'free' && input.hit('KeyT')) {
+          g.cyclePreset(1);
         }
         if (input.hit('KeyR')) {
           g.restartMission();
@@ -298,8 +446,11 @@ export function createGame(opts = {}) {
     } else if (g.mode === 'debrief') {
       if (input.hit('KeyR')) g.restartMission();
       else if (input.hit('Enter')) {
-        const nid = debrief.nextId();
-        g.startMission(nid || (g.run ? g.run.id : 'rings'));
+        if (g.run && g.run.id === 'free') g.restartMission();
+        else {
+          const nid = debrief.nextId();
+          g.startMission(nid || (g.run ? g.run.id : 'rings'));
+        }
       } else if (input.hit('Escape')) g.showTitle();
     }
   }
@@ -401,14 +552,29 @@ export function createGame(opts = {}) {
   // Fixed-step simulation hook for scripted validation and autopilot checks (no rendering).
   function simSnapshot() {
     const r = g.run;
+    const isFree = !!(r && r.id === 'free');
     return {
       mode: g.mode, time: g.time,
+      preset: isFree ? r.presetId : ((r && r.def && r.def.preset) || 'day'),
+      windScale: g.flightCtx.windScale,
       run: r ? {
         id: r.id, phase: r.phase, outcome: r.outcome, elapsed: r.elapsed,
         score: r.score, grade: r.grade, liveScore: r.liveScore,
-        rings: r.rings ? { next: r.rings.next, passed: r.rings.passed } : null,
-        pads: r.pads ? { count: r.pads.count, next: r.pads.next } : null,
+        rings: r.rings ? { next: r.rings.next, passed: r.rings.passed, total: r.rings.total } : null,
+        pads: r.pads ? { count: r.pads.count, next: r.pads.next, total: r.pads.delivered ? r.pads.delivered.length : null } : null,
         landing: r.landing ? { phase: r.landing.phase, touch: r.landing.touch } : null,
+        timeLimit: r.timeLimit,
+        objective: r.objective ? { label: r.objective.label, progress: r.objective.progress, total: r.objective.total, sub: r.objective.sub } : null,
+        mapMarkers: r.mapMarkers ? r.mapMarkers.length : 0,
+      } : null,
+      free: isFree ? {
+        active: free.active, freeEnded: !!r.freeEnded, preset: r.presetId, presetLabel: r.presetLabel,
+        discovered: r.discovered.slice(), tokensCollected: r.tokensCollected.slice(),
+        nearest: r.nearest ? { ...r.nearest } : null,
+        log: { ...r.freeLog },
+        bestLog: r.bestLog || free.store.getBestLog(),
+        hasTarget: !!r.target,
+        targetKind: r.target ? r.target.kind : null,
       } : null,
       state: {
         x: state.pos.x, y: state.pos.y, z: state.pos.z,

@@ -11,6 +11,7 @@ import { buildLanePaths } from '../lanes/lane-path.js';
 import { createLaneField } from '../lanes/lane-field.js';
 import { buildLaneRibbons } from '../lanes/lane-ribbons.js';
 import { buildLaneStreaks } from '../lanes/lane-streaks.js';
+import { buildLandmarks } from './landmarks.js';
 
 export function buildWorld(scene, seed = 1) {
   scene.background = new THREE.Color(0x9fd8f2);
@@ -24,6 +25,7 @@ export function buildWorld(scene, seed = 1) {
   const rocks = buildRockOutcrops(scene, seed);
   const clouds = buildClouds(scene, seed);
   const runway = buildRunway(scene);
+  const landmarks = buildLandmarks(scene);
 
   const lanePaths = buildLanePaths();
   const laneField = createLaneField(lanePaths);
@@ -31,12 +33,14 @@ export function buildWorld(scene, seed = 1) {
   const laneStreaks = buildLaneStreaks(scene, lanePaths, seed);
 
   return {
-    seed, timeUniform, sky, sea, islands, palms, rocks, clouds, runway,
+    seed, timeUniform, sky, sea, islands, palms, rocks, clouds, runway, landmarks,
     lanePaths, laneField, laneRibbons, laneStreaks,
     update(time) {
-      timeUniform.value = time;
-      clouds.update(time);
-      laneStreaks.update(time);
+      const t = Number.isFinite(time) ? time : 0;
+      timeUniform.value = t;
+      clouds.update(t);
+      laneStreaks.update(t);
+      landmarks.update(t);
     },
   };
 }

@@ -1,4 +1,6 @@
-// The ten gold ring gates of Ring Run: torus meshes with halo, numbered sprite badges and pass styling.
+// Gold ring gates: torus meshes with halo, numbered sprite badges and pass styling.
+// buildRingGates(scene) builds the ten-ring Ring Run set; pass { course, start, radius, name }
+// to build the eight-ring Squall Line set with the same visuals and badges 1..8.
 import * as THREE from 'three';
 import { RING_COURSE, RING_RADIUS, RING_START } from '../data/ring-course.js';
 
@@ -25,19 +27,22 @@ function badgeTexture(label) {
   return tex;
 }
 
-export function buildRingGates(scene) {
+export function buildRingGates(scene, opts = {}) {
+  const course = opts.course || RING_COURSE;
+  const start = opts.start || RING_START;
+  const ringRadius = opts.radius ?? RING_RADIUS;
   const group = new THREE.Group();
-  group.name = 'ring-gates';
-  const torusGeo = new THREE.TorusGeometry(RING_RADIUS, 1.55, 10, 44);
-  const haloGeo = new THREE.TorusGeometry(RING_RADIUS + 3.0, 0.52, 6, 40);
-  const gates = RING_COURSE.map((spec, i) => {
+  group.name = opts.name || 'ring-gates';
+  const torusGeo = new THREE.TorusGeometry(ringRadius, 1.55, 10, 44);
+  const haloGeo = new THREE.TorusGeometry(ringRadius + 3.0, 0.52, 6, 40);
+  const gates = course.map((spec, i) => {
     const mat = new THREE.MeshBasicMaterial({ color: 0xffd257, transparent: true, opacity: 0.9, toneMapped: false, depthWrite: false });
     const haloMat = new THREE.MeshBasicMaterial({ color: 0xfff3c0, transparent: true, opacity: 0.32, toneMapped: false, depthWrite: false });
     const torus = new THREE.Mesh(torusGeo, mat);
     const halo = new THREE.Mesh(haloGeo, haloMat);
     const face = spec.face;
     const dir = new THREE.Vector3(spec.x - face.x, 0, spec.z - face.z);
-    if (i === 0) dir.set(spec.x - RING_START.x, -8, spec.z - RING_START.z);
+    if (i === 0) dir.set(spec.x - start.x, -8, spec.z - start.z);
     dir.normalize();
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
     torus.position.set(spec.x, spec.y, spec.z);
@@ -47,7 +52,7 @@ export function buildRingGates(scene) {
     torus.renderOrder = 4;
     halo.renderOrder = 3;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: badgeTexture(spec.id), transparent: true, depthWrite: false, toneMapped: false }));
-    sprite.position.set(spec.x, spec.y + RING_RADIUS + 8, spec.z);
+    sprite.position.set(spec.x, spec.y + ringRadius + 8, spec.z);
     sprite.scale.set(12, 12, 1);
     sprite.renderOrder = 5;
     group.add(torus, halo, sprite);
@@ -109,11 +114,11 @@ export function buildRingGates(scene) {
       next.torus.scale.setScalar(pulse);
       next.halo.scale.setScalar(1 + Math.sin(time * 4.2 + 1.1) * 0.05);
       next.haloMat.opacity = 0.5 + 0.22 * Math.sin(time * 4.2);
-      next.sprite.position.y = next.spec.y + RING_RADIUS + 8 + Math.sin(time * 2.1) * 0.8;
+      next.sprite.position.y = next.spec.y + ringRadius + 8 + Math.sin(time * 2.1) * 0.8;
     }
   }
 
   function setVisible(v) { group.visible = v; }
 
-  return { group, gates, centers: gates.map((g) => g.center), reset, setPassed, update, setVisible };
+  return { group, gates, specs: course, radius: ringRadius, centers: gates.map((g) => g.center), reset, setPassed, update, setVisible };
 }

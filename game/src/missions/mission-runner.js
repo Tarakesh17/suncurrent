@@ -1,11 +1,12 @@
-// Mission rules for all three sorties: Ring Run, Courier Run and Crosswind Landing.
-// Owns the mission timer, objectives, target hand-off, scoring calls and flight-event messages.
+// Mission rules for the six-contract campaign: Ring Run / Squall Line (rings), Courier Run /
+// Dawn Post (courier pads), Crosswind Landing (landing) and Island Hop (hybrid pads + landing).
+// Owns the mission timer, objectives, target hand-off, map markers, scoring calls and messages.
 import * as THREE from 'three';
-import { RING_START, RING_COURSE, RING_PASS_RADIUS, RING_TIME_LIMIT } from '../data/ring-course.js';
-import { COURIER_START, COURIER_PADS } from '../data/courier-pads.js';
+import { RING_START, RING_PASS_RADIUS, RING_TIME_LIMIT } from '../data/ring-course.js';
+import { COURIER_START, COURIER_PADS, DAWN_PADS, HOP_PADS } from '../data/courier-pads.js';
+import { SQUALL_START, SQUALL_COURSE, SQUALL_RING_RADIUS, SQUALL_RING_PASS_RADIUS, SQUALL_TIME_LIMIT } from '../data/squall-course.js';
 import { RUNWAY } from '../data/islands.js';
-import { MISSION_BY_ID } from '../data/missions.js';
-import { groundHeight } from '../world/terrain-height.js';
+import { CONTRACT_BY_ID } from '../data/contracts.js';
 import { placeAircraft } from '../aircraft/aircraft-state.js';
 import { buildRingGates } from './ring-gates.js';
 import { buildCourierBeacons } from './courier-beacons.js';
@@ -17,22 +18,56 @@ const LANDING_LIMIT = 120;
 const COURIER_LIMIT = 210;
 const COURIER_DROP_RADIUS = 56;
 
-const LOSS_TIPS = {
+export const LOSS_TIPS = {
   rings: 'Thread the gold lane through Mango Shoal for a speed surge, and keep the timer in mind.',
   courier: 'Drop below each pad\'s gold ring; ride the gold trade lanes to recover fuel.',
   landing: 'Line up early, crab into the wind, and ease the throttle back for a gentle flare.',
+  'dawn-post': 'Five drops in a rising dawn wind — ride the gold lanes between pads to keep the tank above half.',
+  'squall-line': 'Storm shear bites harder: ease off the boost, hold the gold lanes and keep turns gentle on a 26-litre tank.',
+  'island-hop': 'Drop all three crates first — touching the runway early belly-flops. Then line up for runway 18 and brake.',
 };
 
 export function createMissionRunner(scene) {
-  const gates = buildRingGates(scene);
-  const beacons = buildCourierBeacons(scene);
+  // Ring sets: normal ten-ring Ring Run and eight-ring Squall Line.
+  const gatesNormal = buildRingGates(scene);
+  const gatesSquall = buildRingGates(scene, {
+    course: SQUALL_COURSE, start: SQUALL_START, radius: SQUALL_RING_RADIUS, name: 'ring-gates-squall',
+  });
+  // Pad sets: Courier Run (4), Dawn Post (5), Island Hop (3).
+  const beaconsNormal = buildCourierBeacons(scene, { pads: COURIER_PADS, name: 'courier-beacons' });
+  const beaconsDawn = buildCourierBeacons(scene, { pads: DAWN_PADS, name: 'courier-beacons-dawn' });
+  const beaconsHop = buildCourierBeacons(scene, { pads: HOP_PADS, name: 'courier-beacons-hop' });
   const approach = buildApproachMarkers(scene);
-  gates.setVisible(false);
-  beacons.setVisible(false);
-  approach.setVisible(false);
+
+  const allGateSets = [gatesNormal, gatesSquall];
+  const allBeaconSets = [beaconsNormal, beaconsDawn, beaconsHop];
+
+  // Active sets for the current run (api.gates / api.beacons always point at them).
+  let activeGates = gatesNormal;
+  let activeBeacons = beaconsNormal;
+  let activePads = COURIER_PADS;
+
+  function hideAllSets() {
+    allGateSets.forEach((g) => g.setVisible(false));
+    allBeaconSets.forEach((b) => b.setVisible(false));
+    approach.setVisible(false);
+  }
+  hideAllSets();
+
+  function updateVisuals(time) {
+    allGateSets.forEach((g) => g.update(time));
+    allBeaconSets.forEach((b) => b.update(time));
+    approach.update(time);
+  }
+
+  function padsComplete(run) {
+    if (!run || !run.pads) return false;
+    const total = run.pads.total || (run.pads.delivered ? run.pads.delivered.length : 0);
+    return run.pads.count >= total;
+  }
 
   const api = {
-    gates, beacons, approach,
+    gates: activeGates, beacons: activeBeacons, approach,
     run: null,
     start(id, state, time) {
       const run = createRun(id, state, time);
@@ -42,46 +77,96 @@ export function createMissionRunner(scene) {
     update(state, dt, flightEvents, time) { return updateRun(api.run, state, dt, flightEvents, time); },
     say(run, text, tone, time, dur = 2.8) { say(run, text, tone, time, dur); },
     refresh(run, state) { refreshObjective(run, state); },
-    animate(time) { gates.update(time); beacons.update(time); approach.update(time); },
-    hideAll() { gates.setVisible(false); beacons.setVisible(false); approach.setVisible(false); },
+    animate(time) { updateVisuals(time); },
+    hideAll() { hideAllSets(); },
     finishWin(run, state, time) { return finishWin(run, state, time); },
     finishLoss(run, state, time, payload) { return finishLoss(run, state, time, payload); },
+    padsComplete,
+    // Contact rule helper: landing is always allowed; Island Hop only once all crates are down.
+    canLand(run) {
+      if (!run || !run.def) return false;
+      if (run.def.kind === 'landing') return true;
+      if (run.def.kind === 'hybrid') return padsComplete(run);
+      return false;
+    },
   };
 
   function createRun(id, state, time) {
-    const def = MISSION_BY_ID[id];
+    const def = CONTRACT_BY_ID[id];
+    if (!def) throw new Error(`Unknown contract: ${id}`);
+    const kind = def.kind;
+
+    const gates = kind === 'rings' ? (def.ringSet === 'squall' ? gatesSquall : gatesNormal) : null;
+    const padSetName = kind === 'hybrid' ? (def.padSet || 'hop')
+      : kind === 'courier' ? (def.padSet || 'courier') : null;
+    const beacons = padSetName === 'dawn' ? beaconsDawn
+      : padSetName === 'hop' ? beaconsHop
+        : padSetName === 'courier' ? beaconsNormal : null;
+    activeGates = gates || gatesNormal;
+    activeBeacons = beacons || beaconsNormal;
+    activePads = padSetName === 'dawn' ? DAWN_PADS : padSetName === 'hop' ? HOP_PADS : COURIER_PADS;
+    api.gates = activeGates;
+    api.beacons = activeBeacons;
+
+    hideAllSets();
+
+    const fallbackLimit = kind === 'rings' ? RING_TIME_LIMIT : kind === 'courier' ? COURIER_LIMIT : LANDING_LIMIT;
     const run = {
-      id, def, phase: 'flying', outcome: null, elapsed: 0, timeLimit: 150,
+      id, def, phase: 'flying', outcome: null, elapsed: 0,
+      timeLimit: Number.isFinite(def.timeLimit) ? def.timeLimit : fallbackLimit,
       score: 0, liveScore: 0, grade: 'C', scoreParts: null,
       message: '', messageTone: 'info', messageUntil: 0, hint: '',
-      target: null, objective: { label: '', progress: 0, total: 1, sub: '' },
+      target: null, objective: { label: '', progress: 0, total: 1, sub: '' }, mapMarkers: [],
       goldTime: 0, liftTime: 0, headTime: 0, lowFuelWarned: false, timeWarned: false,
       wasStalled: false, wasOverspeed: false,
       rings: null, pads: null, landing: null,
       winTitle: '', blurb: '', stats: [], failTitle: '', failCause: '', failTip: '',
-      timeLimit: id === 'rings' ? RING_TIME_LIMIT : id === 'courier' ? COURIER_LIMIT : LANDING_LIMIT,
       finishedAt: 0,
     };
-    gates.setVisible(id === 'rings');
-    beacons.setVisible(id === 'courier');
-    approach.setVisible(id === 'landing');
 
-    if (id === 'rings') {
-      gates.reset();
-      placeAircraft(state, RING_START, { fuelMax: 28, fuelStart: 28, cargo: 0, crosswind: 0, hull: 100 });
-      run.rings = { next: 0, passed: 0, total: RING_COURSE.length };
-      say(run, 'Ring Run — thread all 10 rings in 2:30', 'info', time, 5.5);
-    } else if (id === 'courier') {
-      beacons.reset();
-      placeAircraft(state, { ...COURIER_START, heading: 318 }, { fuelMax: 56, fuelStart: 56, cargo: COURIER_PADS.length, crosswind: 0, hull: 100 });
-      run.pads = { delivered: COURIER_PADS.map(() => false), count: 0, next: 0 };
+    if (kind === 'rings') {
+      const isSquall = def.ringSet === 'squall';
+      const fuel = Number.isFinite(def.fuelMax) ? def.fuelMax : 28;
+      activeGates.setVisible(true);
+      activeGates.reset();
+      placeAircraft(state, isSquall ? SQUALL_START : RING_START, {
+        fuelMax: fuel, fuelStart: fuel, cargo: 0, crosswind: 0, hull: 100,
+      });
+      run.rings = { next: 0, passed: 0, total: activeGates.centers.length };
+      if (isSquall) say(run, 'Squall Line — thread 8 rings through the shear', 'info', time, 5.5);
+      else say(run, 'Ring Run — thread all 10 rings in 2:30', 'info', time, 5.5);
+    } else if (kind === 'courier') {
+      const fuel = Number.isFinite(def.fuelMax) ? def.fuelMax : 56;
+      const cargo = Number.isFinite(def.cargo) ? def.cargo : activePads.length;
+      activeBeacons.setVisible(true);
+      activeBeacons.reset();
+      placeAircraft(state, { ...COURIER_START, heading: 318 }, {
+        fuelMax: fuel, fuelStart: fuel, cargo, crosswind: 0, hull: 100,
+      });
+      run.pads = { delivered: activePads.map(() => false), count: 0, next: 0, total: activePads.length };
       run.pads.next = nearestPad(run, state.pos);
-      beacons.setModes(run.pads.delivered, run.pads.next);
-      say(run, 'Courier Run — drop 4 crates on the gold pads', 'info', time, 5.5);
-    } else {
-      placeAircraft(state, LANDING_START, { fuelMax: 50, fuelStart: 50, cargo: 0, crosswind: 3.2, hull: 100 });
+      activeBeacons.setModes(run.pads.delivered, run.pads.next);
+      if (def.padSet === 'dawn') say(run, 'Dawn Post — drop 5 crates before the dawn wind builds', 'info', time, 5.5);
+      else say(run, 'Courier Run — drop 4 crates on the gold pads', 'info', time, 5.5);
+    } else if (kind === 'landing') {
+      const fuel = Number.isFinite(def.fuelMax) ? def.fuelMax : 50;
+      placeAircraft(state, LANDING_START, { fuelMax: fuel, fuelStart: fuel, cargo: 0, crosswind: 3.2, hull: 100 });
+      approach.setVisible(true);
       run.landing = { touch: null, phase: 'approach' };
       say(run, 'Line up for runway 18 — 3.2 m/s crosswind', 'info', time, 5.5);
+    } else if (kind === 'hybrid') {
+      const fuel = Number.isFinite(def.fuelMax) ? def.fuelMax : 54;
+      const cargo = Number.isFinite(def.cargo) ? def.cargo : activePads.length;
+      activeBeacons.setVisible(true);
+      activeBeacons.reset();
+      placeAircraft(state, { ...COURIER_START, heading: 318 }, {
+        fuelMax: fuel, fuelStart: fuel, cargo, crosswind: 0, hull: 100,
+      });
+      run.pads = { delivered: activePads.map(() => false), count: 0, next: 0, total: activePads.length };
+      run.pads.next = nearestPad(run, state.pos);
+      activeBeacons.setModes(run.pads.delivered, run.pads.next);
+      run.landing = { touch: null, phase: 'approach' };
+      say(run, 'Island Hop — drop 3 crates, then land runway 18', 'info', time, 5.5);
     }
     refreshObjective(run, state);
     return run;
@@ -90,10 +175,10 @@ export function createMissionRunner(scene) {
   function nearestPad(run, pos) {
     let best = -1;
     let bestD = Infinity;
-    for (let i = 0; i < COURIER_PADS.length; i += 1) {
+    for (let i = 0; i < activePads.length; i += 1) {
       if (run.pads.delivered[i]) continue;
-      const p = beacons.pads[i];
-      const d = Math.hypot(pos.x - p.spec.x, pos.z - p.spec.z);
+      const p = activePads[i];
+      const d = Math.hypot(pos.x - p.x, pos.z - p.z);
       if (d < bestD) { bestD = d; best = i; }
     }
     return best;
@@ -105,28 +190,93 @@ export function createMissionRunner(scene) {
     run.messageUntil = time + dur;
   }
 
+  function rebuildMarkers(run, state) {
+    const kind = run.def.kind;
+    const markers = [];
+    if (kind === 'rings') {
+      const centers = activeGates.centers;
+      for (let i = 0; i < centers.length; i += 1) {
+        markers.push({
+          x: centers[i].x, z: centers[i].z, kind: 'ring',
+          done: i < run.rings.passed,
+          next: run.phase === 'flying' && i === run.rings.next,
+        });
+      }
+    } else if (kind === 'courier') {
+      for (let i = 0; i < activePads.length; i += 1) {
+        markers.push({
+          x: activePads[i].x, z: activePads[i].z, kind: 'pad',
+          done: !!(run.pads && run.pads.delivered[i]),
+          next: !!run.pads && run.phase === 'flying' && i === run.pads.next,
+        });
+      }
+    } else if (kind === 'landing') {
+      markers.push({ x: RUNWAY.x, z: 150, kind: 'runway', done: !!state.grounded, next: !state.grounded });
+    } else if (kind === 'hybrid') {
+      const done = padsComplete(run);
+      for (let i = 0; i < activePads.length; i += 1) {
+        markers.push({
+          x: activePads[i].x, z: activePads[i].z, kind: 'pad',
+          done: !!(run.pads && run.pads.delivered[i]),
+          next: !!run.pads && run.phase === 'flying' && i === run.pads.next,
+        });
+      }
+      markers.push({
+        x: RUNWAY.x, z: 150, kind: 'runway',
+        done: !!state.grounded,
+        next: done && !state.grounded && run.phase === 'flying',
+      });
+    }
+    run.mapMarkers = markers;
+  }
+
   function refreshObjective(run, state) {
-    if (run.id === 'rings') {
+    const kind = run.def.kind;
+    if (kind === 'rings') {
+      const centers = activeGates.centers;
+      const specs = activeGates.specs || [];
       const next = run.rings.next;
-      if (next < RING_COURSE.length) {
-        const g = RING_COURSE[next];
-        run.objective = { label: `RING ${g.id} · ${g.name.toUpperCase()}`, progress: run.rings.passed, total: run.rings.total, sub: 'FLY THROUGH THE GOLD RING' };
-        run.target = { pos: gates.centers[next], label: `RING ${g.id} · ${g.name}`, kind: 'ring', bearing: true };
+      if (next < centers.length) {
+        const g = specs[next];
+        run.objective = {
+          label: `RING ${g.id} · ${g.name.toUpperCase()}`,
+          progress: run.rings.passed, total: run.rings.total, sub: 'FLY THROUGH THE GOLD RING',
+        };
+        run.target = { pos: centers[next], label: `RING ${g.id} · ${g.name}`, kind: 'ring', bearing: true };
       } else {
-        run.objective = { label: 'COURSE COMPLETE', progress: 10, total: 10, sub: '' };
+        run.objective = { label: 'COURSE COMPLETE', progress: run.rings.total, total: run.rings.total, sub: '' };
         run.target = null;
       }
-    } else if (run.id === 'courier') {
-      const left = run.pads.count;
-      if (run.pads.next >= 0) {
-        const p = beacons.pads[run.pads.next];
-        run.objective = { label: `PAD ${p.spec.id} · ${p.spec.name.toUpperCase()}`, progress: run.pads.count, total: 4, sub: `UNDER ${p.spec.dropCeiling} m` };
-        run.target = { pos: p.gateCenter, label: `PAD ${p.spec.id} · ${p.spec.name}`, kind: 'pad', bearing: true, note: `drop under ${p.spec.dropCeiling} m` };
+    } else if (kind === 'courier' || kind === 'hybrid') {
+      const total = activePads.length;
+      const padsDone = run.pads.next < 0 || padsComplete(run);
+      if (run.pads.next >= 0 && !padsDone) {
+        const p = activeBeacons.pads[run.pads.next];
+        run.objective = {
+          label: `PAD ${p.spec.id} · ${p.spec.name.toUpperCase()}`,
+          progress: run.pads.count, total,
+          sub: `UNDER ${p.spec.dropCeiling} m`,
+        };
+        run.target = {
+          pos: p.gateCenter, label: `PAD ${p.spec.id} · ${p.spec.name}`, kind: 'pad', bearing: true,
+          note: `drop under ${p.spec.dropCeiling} m`,
+        };
+      } else if (kind === 'hybrid') {
+        if (state.grounded) {
+          run.objective = { label: 'ROLL OUT · BRAKE (S)', progress: total, total: total + 1, sub: 'BRING HER TO A STOP' };
+          run.target = null;
+        } else {
+          run.objective = {
+            label: 'RUNWAY 18 · LAND AND STOP', progress: total, total: total + 1,
+            sub: 'LINE UP · FLARE · TOUCH DOWN',
+          };
+          run.target = { pos: new THREE.Vector3(RUNWAY.x, RUNWAY.y + 5, -150), label: 'RUNWAY 18', kind: 'runway', bearing: false };
+        }
       } else {
-        run.objective = { label: 'ALL CRATES DELIVERED', progress: 4, total: 4, sub: '' };
+        run.objective = { label: 'ALL CRATES DELIVERED', progress: total, total, sub: '' };
         run.target = null;
       }
-      run.objective.left = left;
+      run.objective.left = run.pads.count;
     } else {
       if (state.grounded) {
         run.objective = { label: 'ROLL OUT · BRAKE (S)', progress: 3, total: 3, sub: 'BRING HER TO A STOP' };
@@ -136,6 +286,7 @@ export function createMissionRunner(scene) {
         run.target = { pos: new THREE.Vector3(RUNWAY.x, RUNWAY.y + 5, -150), label: 'RUNWAY 18', kind: 'runway', bearing: false };
       }
     }
+    rebuildMarkers(run, state);
   }
 
   function finishWin(run, state, time) {
@@ -148,6 +299,33 @@ export function createMissionRunner(scene) {
     run.objective.progress = run.objective.total;
     run.target = null;
     return [{ type: 'win', run }];
+  }
+
+  function lossStats(run, state, timeText) {
+    const kind = run.def ? run.def.kind : 'landing';
+    const hull = `${Math.round(state.hull)}%`;
+    const fuel = `${Math.round(state.fuel)} l`;
+    if (kind === 'rings') {
+      const total = run.rings ? run.rings.total : 10;
+      return [
+        { label: 'TIME', value: timeText },
+        { label: 'RINGS', value: `${run.rings ? run.rings.passed : 0} / ${total}` },
+        { label: 'HULL', value: hull }, { label: 'FUEL', value: fuel },
+      ];
+    }
+    if (kind === 'courier' || kind === 'hybrid') {
+      const total = run.pads ? (run.pads.total || (run.pads.delivered ? run.pads.delivered.length : 0)) : 0;
+      return [
+        { label: 'TIME', value: timeText },
+        { label: 'CRATES', value: `${run.pads ? run.pads.count : 0} / ${total}` },
+        { label: 'HULL', value: hull }, { label: 'FUEL', value: fuel },
+      ];
+    }
+    return [
+      { label: 'TIME', value: timeText },
+      { label: 'STAGE', value: state.grounded ? 'ROLL-OUT' : 'APPROACH' },
+      { label: 'HULL', value: hull }, { label: 'FUEL', value: fuel },
+    ];
   }
 
   function finishLoss(run, state, time, payload) {
@@ -170,11 +348,7 @@ export function createMissionRunner(scene) {
       const m = Math.floor(secs / 60);
       const r = secs - m * 60;
       const timeText = `${m}:${r < 10 ? '0' : ''}${r.toFixed(1)}`;
-      run.stats = run.id === 'rings'
-        ? [{ label: 'TIME', value: timeText }, { label: 'RINGS', value: `${run.rings.passed} / 10` }, { label: 'HULL', value: `${Math.round(state.hull)}%` }, { label: 'FUEL', value: `${Math.round(state.fuel)} l` }]
-        : run.id === 'courier'
-          ? [{ label: 'TIME', value: timeText }, { label: 'CRATES', value: `${run.pads ? run.pads.count : 0} / 4` }, { label: 'HULL', value: `${Math.round(state.hull)}%` }, { label: 'FUEL', value: `${Math.round(state.fuel)} l` }]
-          : [{ label: 'TIME', value: timeText }, { label: 'STAGE', value: state.grounded ? 'ROLL-OUT' : 'APPROACH' }, { label: 'HULL', value: `${Math.round(state.hull)}%` }, { label: 'FUEL', value: `${Math.round(state.fuel)} l` }];
+      run.stats = lossStats(run, state, timeText);
       run.score = 0;
       run.grade = '—';
     }
@@ -194,9 +368,7 @@ export function createMissionRunner(scene) {
     const fx = [];
     if (!run) return fx;
     // visuals keep animating even after the run ends
-    gates.update(time);
-    beacons.update(time);
-    approach.update(time);
+    updateVisuals(time);
 
     if (run.phase !== 'flying') {
       run.liveScore = run.score;
@@ -264,58 +436,100 @@ export function createMissionRunner(scene) {
     if (remaining <= 0) {
       fx.push(...finishLoss(run, state, time, {
         title: 'Out of time',
-        cause: run.id === 'landing' ? 'The crosswind didn\'t wait — time expired on final.' : 'The clock ran out with the job unfinished.',
+        cause: run.def.kind === 'landing' ? 'The crosswind didn\'t wait — time expired on final.' : 'The clock ran out with the job unfinished.',
         tip: LOSS_TIPS[run.id],
       }));
       return fx;
     }
 
     // mission logic
-    if (run.id === 'rings') {
+    const kind = run.def.kind;
+    if (kind === 'rings') {
       const next = run.rings.next;
-      if (next < gates.centers.length && state.status === 'flying') {
-        const d = state.pos.distanceTo(gates.centers[next]);
-        if (d < RING_PASS_RADIUS + 1.5) {
-          gates.setPassed(next);
+      const passRadius = run.def.ringSet === 'squall' ? SQUALL_RING_PASS_RADIUS : RING_PASS_RADIUS;
+      if (next < activeGates.centers.length && state.status === 'flying') {
+        const d = state.pos.distanceTo(activeGates.centers[next]);
+        if (d < passRadius + 1.5) {
+          activeGates.setPassed(next);
           run.rings.passed = next + 1;
           run.rings.next = next + 1;
           fx.push({ type: 'ringPass', index: next });
-          if (run.rings.passed >= gates.centers.length) {
+          if (run.rings.passed >= activeGates.centers.length) {
             refreshObjective(run, state);
             fx.push(...finishWin(run, state, time));
             return fx;
           }
-          say(run, `Ring ${next + 1} cleared — ${gates.centers.length - run.rings.passed} to go`, 'good', time, 2.0);
+          say(run, `Ring ${next + 1} cleared — ${activeGates.centers.length - run.rings.passed} to go`, 'good', time, 2.0);
         }
       }
       refreshObjective(run, state);
-    } else if (run.id === 'courier') {
+    } else if (kind === 'courier') {
       if (state.status === 'flying') {
-        for (let i = 0; i < beacons.pads.length; i += 1) {
+        for (let i = 0; i < activeBeacons.pads.length; i += 1) {
           if (run.pads.delivered[i]) continue;
-          const p = beacons.pads[i];
+          const p = activeBeacons.pads[i];
           const hd = Math.hypot(state.pos.x - p.spec.x, state.pos.z - p.spec.z);
           if (hd < COURIER_DROP_RADIUS && state.pos.y < p.dropY && state.pos.y > p.y + 6) {
             run.pads.delivered[i] = true;
             run.pads.count += 1;
             state.cargo = Math.max(0, state.cargo - 1);
             fx.push({ type: 'crateDrop', pad: i, padPos: new THREE.Vector3(p.spec.x, p.y + 34, p.spec.z) });
-            if (run.pads.count >= COURIER_PADS.length) {
+            if (run.pads.count >= activePads.length) {
               run.pads.next = -1;
-              beacons.setModes(run.pads.delivered, -1);
+              activeBeacons.setModes(run.pads.delivered, -1);
               refreshObjective(run, state);
               fx.push(...finishWin(run, state, time));
               return fx;
             }
             run.pads.next = nearestPad(run, state.pos);
-            beacons.setModes(run.pads.delivered, run.pads.next);
-            say(run, `Crate delivered to Pad ${p.spec.id} — ${COURIER_PADS.length - run.pads.count} left`, 'good', time, 2.4);
+            activeBeacons.setModes(run.pads.delivered, run.pads.next);
+            say(run, `Crate delivered to Pad ${p.spec.id} — ${activePads.length - run.pads.count} left`, 'good', time, 2.4);
             break;
           }
         }
       }
       refreshObjective(run, state);
-    } else if (run.id === 'landing') {
+    } else if (kind === 'hybrid') {
+      if (!padsComplete(run) && run.pads.next >= 0) {
+        // Phase 1: drop all crates on the three hilltop pads.
+        if (state.status === 'flying') {
+          for (let i = 0; i < activeBeacons.pads.length; i += 1) {
+            if (run.pads.delivered[i]) continue;
+            const p = activeBeacons.pads[i];
+            const hd = Math.hypot(state.pos.x - p.spec.x, state.pos.z - p.spec.z);
+            if (hd < COURIER_DROP_RADIUS && state.pos.y < p.dropY && state.pos.y > p.y + 6) {
+              run.pads.delivered[i] = true;
+              run.pads.count += 1;
+              state.cargo = Math.max(0, state.cargo - 1);
+              fx.push({ type: 'crateDrop', pad: i, padPos: new THREE.Vector3(p.spec.x, p.y + 34, p.spec.z) });
+              if (run.pads.count >= activePads.length) {
+                run.pads.next = -1;
+                activeBeacons.setModes(run.pads.delivered, -1);
+                say(run, 'All crates dropped — land on runway 18 and stop', 'good', time, 3.2);
+                break;
+              }
+              run.pads.next = nearestPad(run, state.pos);
+              activeBeacons.setModes(run.pads.delivered, run.pads.next);
+              say(run, `Crate delivered to Pad ${p.spec.id} — ${activePads.length - run.pads.count} left`, 'good', time, 2.4);
+              break;
+            }
+          }
+        }
+        refreshObjective(run, state);
+      } else {
+        // Phase 2: land runway 18, roll out and brake to a stop (phase stays 'flying' until stopped).
+        if (state.grounded || state.status === 'stopped') {
+          if (run.landing.phase === 'approach') run.landing.phase = 'rollout';
+          refreshObjective(run, state);
+          if (state.status === 'stopped') {
+            fx.push(...finishWin(run, state, time));
+            return fx;
+          }
+        }
+        refreshObjective(run, state);
+      }
+    } else {
+      // Crosswind Landing
       if (state.grounded || state.status === 'stopped') {
         if (run.landing.phase === 'approach') run.landing.phase = 'rollout';
         refreshObjective(run, state);
@@ -333,7 +547,11 @@ export function createMissionRunner(scene) {
 
   // handled outside updateRun for contact events detected by the game
   api.onTouchdown = (run, state, time, touchdown) => {
-    if (!run || run.id !== 'landing') return [];
+    if (!run || !run.def) return [];
+    const kind = run.def.kind;
+    if (kind !== 'landing' && kind !== 'hybrid') return [];
+    if (kind === 'hybrid' && !padsComplete(run)) return [];
+    if (!run.landing) run.landing = { touch: null, phase: 'approach' };
     run.landing.touch = touchdown;
     say(run, `${touchdown.quality} touchdown! ${touchdown.sink.toFixed(1)} m/s — brake with S`, 'good', time, 4.2);
     return [{ type: 'touchdown', touchdown }];
